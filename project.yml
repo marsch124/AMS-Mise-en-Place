@@ -33,6 +33,7 @@ targets:
         com.apple.security.files.user-selected.read-only: true
         com.apple.security.personal-information.photos-library: true
         com.apple.security.device.camera: true
+        com.apple.security.device.audio-input: true
         com.apple.developer.icloud-container-identifiers: [iCloud.com.schabbauer.AMSMiseEnPlace]
         com.apple.developer.ubiquity-container-identifiers: [iCloud.com.schabbauer.AMSMiseEnPlace]
         com.apple.developer.icloud-services: [CloudDocuments]
@@ -60,6 +61,8 @@ targets:
         LSApplicationCategoryType: public.app-category.lifestyle
         ITSAppUsesNonExemptEncryption: false
         NSCameraUsageDescription: Take a photo of a dish, a recipe card or a cookbook page.
+        NSMicrophoneUsageDescription: Dictate your notes while a chef cooks, hands-free.
+        NSSpeechRecognitionUsageDescription: Turns your spoken notes into text, in English.
         NSPhotoLibraryUsageDescription: Pick photos of dishes and recipe pages to keep with a recipe.
         UILaunchScreen:
           UIColorName: ""

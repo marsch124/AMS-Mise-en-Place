@@ -12,6 +12,8 @@ struct RecipeEditorView: View {
     @State private var busy = false
     @State private var error = ""
     @State private var autosave: Task<Void, Never>?
+    @StateObject private var dictation = Dictation()
+    @State private var spoken = ""   // notes as they were when the current stretch of speech began
 
     init(recipe: Recipe, isNew: Bool) {
         _r = State(initialValue: recipe); self.isNew = isNew
@@ -43,7 +45,9 @@ struct RecipeEditorView: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { autosave?.cancel(); dismiss() }.keyboardShortcut(.cancelAction) }
                 ToolbarItem(placement: .confirmationAction) { Button("Save") { save() }.keyboardShortcut(.defaultAction).accessibilityIdentifier("save") }
             }
-            .onDisappear { autosave?.cancel() }
+            .safeAreaInset(edge: .bottom) { if isNotes { noteBar } }
+            .onAppear { wireDictation() }
+            .onDisappear { autosave?.cancel(); dictation.stop() }
             .onChange(of: r) { _, _ in scheduleAutosave() }
             .onChange(of: stepsText) { _, _ in scheduleAutosave() }
         }
@@ -56,12 +60,6 @@ struct RecipeEditorView: View {
     var notesSection: some View {
         Group {
             Section("Notes") {
-                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
-                    quick("Ingredient", "carrot", "Ingredient: ")
-                    quick("Step", "list.number", "Step: ")
-                    quick("Time", "clock", "Time: ")
-                    quick("Temperature", "thermometer.medium", "Temperature: ")
-                }
                 TextEditor(text: $r.notes).frame(minHeight: 220).accessibilityIdentifier("notes")
                 Text("Write fast, in any order. Claude sorts it out afterwards.").font(.footnote).foregroundStyle(Theme.soft)
             }
@@ -74,11 +72,38 @@ struct RecipeEditorView: View {
         }
     }
 
-    func quick(_ title: String, _ symbol: String, _ prefix: String) -> some View {
+    // MARK: one-hand bar for live notes
+    var noteBar: some View {
+        VStack(spacing: 8) {
+            if let m = dictation.message { Text(m).font(.footnote).foregroundStyle(.red) }
+            HStack(spacing: 8) {
+                mark("Ingredient", "carrot", "Ingredient: ")
+                mark("Step", "list.number", "Step: ")
+                mark("Time", "clock", "Time: ")
+                mark("Temp", "thermometer.medium", "Temperature: ")
+            }
+            Button { if !dictation.listening { spoken = r.notes + (r.notes.isEmpty || r.notes.hasSuffix("\n") || r.notes.hasSuffix(" ") ? "" : "\n") }; dictation.toggle() } label: {
+                Label(dictation.listening ? "Stop dictating" : "Dictate", systemImage: dictation.listening ? "stop.fill" : "mic.fill").font(.title3.bold())
+                    .padding(.vertical, 6)
+            }
+            .buttonStyle(MainButtonStyle()).accessibilityIdentifier("dictate")
+        }
+        .padding(.horizontal).padding(.vertical, 10).background(.bar)
+    }
+
+    func mark(_ title: String, _ symbol: String, _ prefix: String) -> some View {
         Button {
             if !r.notes.isEmpty && !r.notes.hasSuffix("\n") { r.notes += "\n" }
             r.notes += prefix
-        } label: { Label(title, systemImage: symbol).font(.subheadline).lineLimit(1).frame(maxWidth: .infinity) }.buttonStyle(SecondaryButtonStyle())
+            spoken = r.notes; dictation.restartStretch()
+        } label: {
+            VStack(spacing: 2) { Image(systemName: symbol); Text(title).font(.caption).lineLimit(1).minimumScaleFactor(0.7) }.frame(maxWidth: .infinity, minHeight: 44)
+        }.buttonStyle(SecondaryButtonStyle()).accessibilityIdentifier("mark-\(title)")
+    }
+
+    func wireDictation() {
+        dictation.onText = { heard in r.notes = spoken + heard }
+        dictation.onNewStretch = { spoken = r.notes + (r.notes.hasSuffix(" ") || r.notes.hasSuffix("\n") || r.notes.isEmpty ? "" : " ") }
     }
 
     // MARK: the recipe

@@ -42,10 +42,10 @@ enum Guide {
             title: "Live notes",
             symbol: "pencil.and.list.clipboard",
             lines: [
-                "Fill in the title, chef, place and date, then write freely.",
-                "The Ingredient, Step, Time and Temperature buttons start a new line for you.",
-                "Add photos and give each one a caption.",
-                "Make recipe turns your notes into a recipe that you check before saving."
+                "Write freely; the title, chef and place are optional.",
+                "The big Dictate button writes what you say, in English, with one press.",
+                "Ingredient, Step, Time and Temp start a new line, even while you dictate.",
+                "Make recipe turns notes and photos into a recipe you check before saving."
             ]
         ),
         GuideSection(
@@ -119,6 +119,7 @@ enum Guide {
                 "New: with an Anthropic key, Claude reads the picture; without a key, the text is read on your device and put in the notes for you to fix by hand.",
                 "New: live notes for the restaurant, with title, chef, place, date, free text and photos with captions.",
                 "New: buttons that add a line starting with Ingredient, Step, Time or Temperature.",
+                "New: a big Dictate button for one-handed notes, in English; press it, talk, press again.",
                 "New: Make recipe sends your notes and photos to Claude, and the result opens in the editor so you can check it before saving.",
                 "New: a recipe page with a big photo and chips for total time, oven temperature and servings.",
                 "New: a servings scaler that recalculates the amounts and shows fractions like 1/2.",

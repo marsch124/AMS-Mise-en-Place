@@ -28,8 +28,12 @@
 	<string>public.app-category.lifestyle</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Take a photo of a dish, a recipe card or a cookbook page.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Dictate your notes while a chef cooks, hands-free.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Pick photos of dishes and recipe pages to keep with a recipe.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Turns your spoken notes into text, in English.</string>
 	<key>NSUbiquitousContainers</key>
 	<dict>
 		<key>iCloud.com.schabbauer.AMSMiseEnPlace</key>
