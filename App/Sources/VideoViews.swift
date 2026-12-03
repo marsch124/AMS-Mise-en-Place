@@ -22,6 +22,7 @@ struct PickedMovie: Transferable {
 /// Record / choose a clip. Gives back temporary file URLs.
 struct VideoSources: View {
     let onURLs: ([URL]) -> Void
+    var onFailed: (Int) -> Void = { _ in }
     @State private var items: [PhotosPickerItem] = []
     @State private var showCamera = false
     @State private var showFiles = false
@@ -42,8 +43,10 @@ struct VideoSources: View {
             guard !new.isEmpty else { return }
             Task {
                 var out: [URL] = []
-                for i in new { if let m = try? await i.loadTransferable(type: PickedMovie.self) { out.append(m.url) } }
+                var failed = 0
+                for i in new { if let m = try? await i.loadTransferable(type: PickedMovie.self) { out.append(m.url) } else { failed += 1 } }
                 items = []; if !out.isEmpty { onURLs(out) }
+                if failed > 0 { onFailed(failed) }
             }
         }
         .fileImporter(isPresented: $showFiles, allowedContentTypes: [.movie], allowsMultipleSelection: true) { res in

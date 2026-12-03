@@ -70,12 +70,13 @@ import RecipeCore
         }
     }
 
-    func save(_ r: Recipe) {
+    @discardableResult func save(_ r: Recipe) -> Bool {
         do {
             let written = try store.save(r)
             if let i = recipes.firstIndex(where: { $0.id == written.id }) { recipes[i] = written } else { recipes.insert(written, at: 0) }
             recipes.sort { $0.updatedAt > $1.updatedAt }
-        } catch { lastError = "Could not save “\(r.title)”. \(error.localizedDescription)" }
+            return true
+        } catch { lastError = "Could not save “\(r.title)”. \(error.localizedDescription)"; return false }
     }
     func remove(_ r: Recipe) {
         do { try store.remove(r); recipes.removeAll { $0.id == r.id }; removed = store.loadRemoved() }

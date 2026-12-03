@@ -18,6 +18,7 @@ struct RecipeEditorView: View {
     @FocusState private var notesFocused: Bool
     @State private var captionFor: UUID?
     @State private var removedVideos: [UUID] = []
+    @State private var addedVideos: [UUID] = []
     @State private var addingVideos = false
     @State private var captionText = ""
 
@@ -54,7 +55,7 @@ struct RecipeEditorView: View {
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { autosave?.cancel(); dismiss() }.keyboardShortcut(.cancelAction) }
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { autosave?.cancel(); discardNewClips(); dismiss() }.keyboardShortcut(.cancelAction) }
                 ToolbarItem(placement: .confirmationAction) { Button("Save") { save() }.keyboardShortcut(.defaultAction).accessibilityIdentifier("save") }
             }
             .safeAreaInset(edge: .bottom) { if isNotes { noteBar } }
@@ -216,7 +217,7 @@ struct RecipeEditorView: View {
                 }
             }
             if addingVideos { Label("Adding the clip…", systemImage: "hourglass").foregroundStyle(Theme.soft) }
-            VideoSources { urls in addVideos(urls) }
+            VideoSources(onURLs: { urls in addVideos(urls) }, onFailed: { _ in error = "A clip could not be loaded." })
         }
     }
 
@@ -229,7 +230,7 @@ struct RecipeEditorView: View {
                 if let v = try? await Task.detached(operation: { try st.addVideo(from: u) }).value { made.append(v) }
                 try? FileManager.default.removeItem(at: u)
             }
-            r.videos += made; addingVideos = false
+            r.videos += made; addedVideos += made.map(\.id); addingVideos = false
             if made.count < urls.count { error = "A clip could not be saved." }
         }
     }
@@ -255,9 +256,15 @@ struct RecipeEditorView: View {
         autosave?.cancel()
         if !isNotes { applyTexts() }
         if r.title.trimmingCharacters(in: .whitespaces).isEmpty { r.title = isNotes ? "Notes " + Date().formatted(date: .abbreviated, time: .omitted) : "Untitled recipe" }
-        model.save(r)
+        guard model.save(r) else { error = "Could not save. Nothing was lost; try again."; return }
         for id in removedVideos { model.store.deleteVideoFile(id) }
         dismiss()
+    }
+
+    /// Cancel: clips added in this editor but never saved are removed again.
+    func discardNewClips() {
+        let kept = Set(model.recipes.first(where: { $0.id == r.id })?.videos.map(\.id) ?? [])
+        for id in addedVideos where !kept.contains(id) { model.store.deleteVideoFile(id) }
     }
 
     func makeRecipe() async {

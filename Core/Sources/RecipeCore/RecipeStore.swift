@@ -94,8 +94,11 @@ public final class RecipeStore: @unchecked Sendable {
     public func addVideo(from source: URL, caption: String = "") throws -> RecipeVideo {
         let v = RecipeVideo(caption: caption)
         try? fm.createDirectory(at: videosDir, withIntermediateDirectories: true)
-        let data = try Data(contentsOf: source, options: .mappedIfSafe)
-        try coordinatedWrite(data, to: videoURL(v.id))
+        var err: NSError?; var thrown: Error?
+        NSFileCoordinator().coordinate(writingItemAt: videoURL(v.id), options: .forReplacing, error: &err) { dest in
+            do { try? fm.removeItem(at: dest); try fm.copyItem(at: source, to: dest) } catch { thrown = error }
+        }
+        if let thrown { throw thrown }; if let err { throw err }
         return v
     }
     public func deleteVideoFile(_ id: UUID) { try? coordinatedDelete(videoURL(id)) }
@@ -104,7 +107,7 @@ public final class RecipeStore: @unchecked Sendable {
         let u = videoURL(id)
         if fm.fileExists(atPath: u.path) {
             let st = try? u.resourceValues(forKeys: [.ubiquitousItemDownloadingStatusKey]).ubiquitousItemDownloadingStatus
-            return st == nil || st == .current
+            if st == nil || st == .current || st == .downloaded { return true }
         }
         try? fm.startDownloadingUbiquitousItem(at: u)
         return false
