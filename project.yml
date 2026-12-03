@@ -11,8 +11,8 @@ settings:
     DEVELOPMENT_TEAM: D24ENP83QQ
     CODE_SIGN_STYLE: Automatic
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.2"
-    CURRENT_PROJECT_VERSION: "3"
+    MARKETING_VERSION: "0.3"
+    CURRENT_PROJECT_VERSION: "4"
 packages:
   RecipeCore:
     path: Core
@@ -60,7 +60,7 @@ targets:
         # A Mac category that exists (Food & Drink once stopped every Mac install from TestFlight).
         LSApplicationCategoryType: public.app-category.lifestyle
         ITSAppUsesNonExemptEncryption: false
-        NSCameraUsageDescription: Take a photo of a dish, a recipe card or a cookbook page.
+        NSCameraUsageDescription: Take a photo or record a short video of a dish, a recipe card or a cooking step.
         NSMicrophoneUsageDescription: Dictate your notes while a chef cooks, hands-free.
         NSSpeechRecognitionUsageDescription: Turns your spoken notes into text, in English.
         NSPhotoLibraryUsageDescription: Pick photos of dishes and recipe pages to keep with a recipe.

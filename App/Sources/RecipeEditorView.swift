@@ -17,6 +17,8 @@ struct RecipeEditorView: View {
     @State private var headerOpen: Bool
     @FocusState private var notesFocused: Bool
     @State private var captionFor: UUID?
+    @State private var removedVideos: [UUID] = []
+    @State private var addingVideos = false
     @State private var captionText = ""
 
     init(recipe: Recipe, isNew: Bool) {
@@ -40,6 +42,7 @@ struct RecipeEditorView: View {
                         }
                         recipeSections
                         photosSection
+                        videosSection
                         if !error.isEmpty { Section { Text(error).foregroundStyle(.red) } }
                     }
                     .formStyle(.grouped)
@@ -203,6 +206,34 @@ struct RecipeEditorView: View {
         }
     }
 
+    var videosSection: some View {
+        Section("Videos") {
+            ForEach($r.videos) { $v in
+                HStack {
+                    Image(systemName: "video.fill").foregroundStyle(Theme.plum)
+                    TextField("Caption (how the dough should feel)", text: $v.caption)
+                    Button(role: .destructive) { removedVideos.append(v.id); r.videos.removeAll { $0.id == v.id } } label: { Label("Remove", systemImage: "minus.circle") }.labelStyle(.iconOnly).buttonStyle(.plain).foregroundStyle(.red)
+                }
+            }
+            if addingVideos { Label("Adding the clip…", systemImage: "hourglass").foregroundStyle(Theme.soft) }
+            VideoSources { urls in addVideos(urls) }
+        }
+    }
+
+    func addVideos(_ urls: [URL]) {
+        addingVideos = true
+        let st = model.store
+        Task {
+            var made: [RecipeVideo] = []
+            for u in urls {
+                if let v = try? await Task.detached(operation: { try st.addVideo(from: u) }).value { made.append(v) }
+                try? FileManager.default.removeItem(at: u)
+            }
+            r.videos += made; addingVideos = false
+            if made.count < urls.count { error = "A clip could not be saved." }
+        }
+    }
+
     // MARK: actions
     func scheduleAutosave() {
         guard isNotes else { return }
@@ -224,7 +255,9 @@ struct RecipeEditorView: View {
         autosave?.cancel()
         if !isNotes { applyTexts() }
         if r.title.trimmingCharacters(in: .whitespaces).isEmpty { r.title = isNotes ? "Notes " + Date().formatted(date: .abbreviated, time: .omitted) : "Untitled recipe" }
-        model.save(r); dismiss()
+        model.save(r)
+        for id in removedVideos { model.store.deleteVideoFile(id) }
+        dismiss()
     }
 
     func makeRecipe() async {
@@ -241,7 +274,7 @@ struct RecipeEditorView: View {
         do {
             var out = try await ClaudeTidy.run(text: text, images: r.photos.prefix(4).compactMap { ImageTools.jpeg(from: $0.jpeg, maxPixel: 1000) },
                                                key: model.apiKey, source: r.source, notes: r.notes)
-            out.id = r.id; out.createdAt = r.createdAt; out.photos = r.photos; out.status = .ready; out.source = r.source; out.eventDate = r.eventDate; out.cooked = r.cooked; out.favourite = r.favourite
+            out.id = r.id; out.createdAt = r.createdAt; out.photos = r.photos; out.status = .ready; out.source = r.source; out.eventDate = r.eventDate; out.cooked = r.cooked; out.favourite = r.favourite; out.videos = r.videos
             if out.title.isEmpty { out.title = r.title }
             r = out
             ingredientsText = IngredientParser.editorText(r.ingredients); stepsText = StepText.editorText(r.steps)

@@ -1,4 +1,4 @@
-# The live-session process, step by step (version 0.2)
+# The live-session process, step by step (version 0.3)
 
 Mark any step you want changed. Steps marked **(not built)** do not exist yet.
 
@@ -14,6 +14,7 @@ Mark any step you want changed. Steps marked **(not built)** do not exist yet.
 7. Press the **Camera** icon (left of Dictate) to take a photo, or the **Photo** icon (right of Dictate) to pick one (the dish at each stage, the ingredients, a handwritten card). Give it a short caption ("when the onions are right").
 8. With one hand busy, press the **Dictate** pill in the middle of the bottom row, talk (English), press again to stop. The words appear in your notes as you speak. Press **Ingredient**, **Step**, **Time** or **Temp** while dictating to start a new labelled line and keep talking.
 9. Note her tips and small tricks in plain lines. They end up under **Notes** on the recipe.
+9a. Videos: when a photo cannot show it (kneading, stirring), open **Edit** and in **Videos** below Photos record a short clip with the camera (iPhone/iPad) or choose one from the photo library or a file (also Mac). Give it a short caption ("how the dough should feel"). One or two per recipe is the idea. Clips are kept as separate files in iCloud and arrive on your other devices; one still arriving says "Waiting for iCloud…".
 
 ## C. Right after, same evening
 10. Open the notes again from the **Notes** filter in the library (they carry a purple Notes mark).
@@ -30,6 +31,7 @@ Mark any step you want changed. Steps marked **(not built)** do not exist yet.
 19. Press **Start cooking**. One step at a time, very large text, the screen stays on.
 20. Press the timer button on a step. You can run several timers at once. A notification rings when one ends, even if the app is closed.
 21. Swipe or press **Next step** to move on. **Ingredients** is always one tap away.
+21a. Press the small **Videos** button in Cook mode to watch your clips in a sheet; the recipe page also plays them with their captions.
 
 ## E. After you cooked it
 22. Press **Cooked it** on the recipe page to add an entry: the date and a short note ("less salt next time"). Entries are listed on the page, oldest first, and each can be removed. The library card does not change. To change the recipe itself, press **Edit**, then change what you want ("less salt", "25 min, not 20", a new photo of your own result).

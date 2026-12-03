@@ -1,4 +1,4 @@
-# AMS Mise en Place — Specification, version 0.2
+# AMS Mise en Place — Specification, version 0.3
 
 Platforms: iPhone, iPad, Mac (SwiftUI). Data in iCloud Drive. Version shown in Settings.
 
@@ -89,6 +89,14 @@ Opens the Edit screen with an empty recipe.
 - Photos: add (camera or library) and remove; each has a caption.
 - Cancel throws changes away. Save writes the file and sets status ready (a draft stays draft only if the user keeps the "Notes in progress" switch on).
 - A recipe needs at least a title to be saved.
+
+## 7a. Videos (0.3)
+- Edit screen: a Videos section below Photos. Add by recording with the camera (iPhone/iPad only) or by choosing from the photo library or a file (also Mac). Each clip has a short caption (for example "how the dough should feel"). No limit; 1-2 per recipe is the intent.
+- Storage: each clip is its own file at `Videos/<id>.mov` in the iCloud Recipes folder, never inside the recipe JSON (too large). The recipe holds only a list of video entries (id and caption). Clips sync through iCloud like recipes.
+- A clip whose file is still downloading shows "Waiting for iCloud..." in place of the player.
+- Recipe page: a Videos block, after the photo gallery, plays each clip with its caption.
+- Cook mode: a small Videos button opens the clips in a sheet.
+- Removing a clip from a recipe (Save in Edit) deletes its file. Removing a recipe keeps its video files; they are deleted when the recipe is deleted forever from the Removed folder. Restore keeps them.
 
 ## 8. Cook mode
 - Full screen. The screen stays on while open (idle timer disabled / display sleep prevented).
@@ -183,10 +191,10 @@ Ingredient item: text (the line as typed), amount (number, optional), unit (stri
 Each mark means one thing in the whole app.
 
 ## 15. Guide and What's new
-- How it works: one section per part (Library, Add, Live notes, Recipe page, Cook mode, Edit, Settings and sync) and "Signs in this app". Each section has at most four one-sentence lines and, in the app, one picture of the real screen in day and night with invented values. Content lives in `App/Sources/Guide.swift`.
-- What's new: every version, newest first. Version 0.2 (3 Dec 2026) lists the live notes layout, Date, Cooked it and Share; version 0.1 lists all first features.
+- How it works: one section per part (Library, Add, Live notes, Recipe page, Cook mode, Edit, Videos, Settings and sync) and "Signs in this app". Each section has at most four one-sentence lines and, in the app, one picture of the real screen in day and night with invented values. Content lives in `App/Sources/Guide.swift`.
+- What's new: every version, newest first. Version 0.3 (3 Dec 2026) lists Videos; version 0.2 lists the live notes layout, Date, Cooked it and Share; version 0.1 lists all first features.
 
-## 16. Out of scope for 0.2
+## 16. Out of scope for 0.3
 Meal plans, shopping lists, keeping the chef's version separate from the cook's own changes (next idea), unit conversion between metric and imperial, import from other apps.
 
 ## 17. Tests

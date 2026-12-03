@@ -9,12 +9,14 @@ public final class RecipeStore: @unchecked Sendable {
     public let root: URL
     public var recipesDir: URL { root.appendingPathComponent("Recipes", isDirectory: true) }
     public var removedDir: URL { root.appendingPathComponent("Removed", isDirectory: true) }
+    public var videosDir: URL { root.appendingPathComponent("Videos", isDirectory: true) }
     private let fm = FileManager.default
 
     public init(root: URL) {
         self.root = root
         try? fm.createDirectory(at: recipesDir, withIntermediateDirectories: true)
         try? fm.createDirectory(at: removedDir, withIntermediateDirectories: true)
+        try? fm.createDirectory(at: videosDir, withIntermediateDirectories: true)
     }
 
     func fileURL(_ id: UUID, in dir: URL) -> URL { dir.appendingPathComponent(id.uuidString + ".json") }
@@ -81,7 +83,32 @@ public final class RecipeStore: @unchecked Sendable {
         try? coordinatedDelete(fileURL(r.id, in: removedDir))
     }
 
-    public func deleteForever(_ recipe: Recipe) { try? coordinatedDelete(fileURL(recipe.id, in: removedDir)) }
+    public func deleteForever(_ recipe: Recipe) {
+        try? coordinatedDelete(fileURL(recipe.id, in: removedDir))
+        for v in recipe.videos { deleteVideoFile(v.id) }
+    }
+
+    // MARK: videos (separate files, so recipe files stay small)
+    public func videoURL(_ id: UUID) -> URL { videosDir.appendingPathComponent(id.uuidString + ".mov") }
+    /// Copies a clip into the Videos folder and returns its entry.
+    public func addVideo(from source: URL, caption: String = "") throws -> RecipeVideo {
+        let v = RecipeVideo(caption: caption)
+        try? fm.createDirectory(at: videosDir, withIntermediateDirectories: true)
+        let data = try Data(contentsOf: source, options: .mappedIfSafe)
+        try coordinatedWrite(data, to: videoURL(v.id))
+        return v
+    }
+    public func deleteVideoFile(_ id: UUID) { try? coordinatedDelete(videoURL(id)) }
+    /// true when the clip is on this device; otherwise asks iCloud to fetch it.
+    public func videoIsHere(_ id: UUID) -> Bool {
+        let u = videoURL(id)
+        if fm.fileExists(atPath: u.path) {
+            let st = try? u.resourceValues(forKeys: [.ubiquitousItemDownloadingStatusKey]).ubiquitousItemDownloadingStatus
+            return st == nil || st == .current
+        }
+        try? fm.startDownloadingUbiquitousItem(at: u)
+        return false
+    }
 
     // MARK: file coordination (what iCloud Drive wants)
     private func coordinatedRead(_ url: URL) -> Data? {

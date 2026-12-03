@@ -88,4 +88,18 @@ final class CoreTests: XCTestCase {
         let old = try RecipeJSON.decoder.decode(Recipe.self, from: Data(#"{"title":"Old"}"#.utf8))
         XCTAssertNil(old.eventDate); XCTAssertEqual(old.cooked.count, 0)
     }
+
+    func testVideoFilesAndEntriesSurvive() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("vt-" + UUID().uuidString)
+        let store = RecipeStore(root: dir)
+        let clip = dir.appendingPathComponent("in.mov"); try Data([1, 2, 3]).write(to: clip)
+        let v = try store.addVideo(from: clip, caption: "knead")
+        var r = Recipe(title: "Pasta"); r.videos = [v]
+        let saved = try store.save(r)
+        XCTAssertEqual(store.loadAll().first?.videos.first?.caption, "knead")
+        XCTAssertTrue(store.videoIsHere(v.id))
+        store.deleteVideoFile(v.id)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: store.videoURL(v.id).path))
+        _ = saved
+    }
 }

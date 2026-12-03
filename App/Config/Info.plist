@@ -27,7 +27,7 @@
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.lifestyle</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Take a photo of a dish, a recipe card or a cookbook page.</string>
+	<string>Take a photo or record a short video of a dish, a recipe card or a cooking step.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Dictate your notes while a chef cooks, hands-free.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

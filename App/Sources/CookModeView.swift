@@ -12,6 +12,7 @@ struct CookModeView: View {
     let servings: Int
     @State private var index = 0
     @State private var showIngredients = false
+    @State private var showVideos = false
 
     var step: Step? { recipe.steps.indices.contains(index) ? recipe.steps[index] : nil }
 
@@ -22,6 +23,7 @@ struct CookModeView: View {
                 Spacer()
                 Text(recipe.steps.isEmpty ? "" : "Step \(index + 1) of \(recipe.steps.count)").font(.headline).foregroundStyle(Theme.soft)
                 Spacer()
+                if !recipe.videos.isEmpty { Button { showVideos = true } label: { Label("Videos", systemImage: "video") }.tint(Theme.plum).accessibilityIdentifier("cook-videos") }
                 Button { showIngredients = true } label: { Label("Ingredients", systemImage: "carrot") }.tint(Theme.sage)
             }.padding()
             ProgressView(value: Double(index + 1), total: Double(max(1, recipe.steps.count))).tint(Theme.clay).padding(.horizontal)
@@ -55,6 +57,7 @@ struct CookModeView: View {
             if v.translation.width < -40, index < recipe.steps.count - 1 { index += 1 }
             if v.translation.width > 40, index > 0 { index -= 1 }
         })
+        .sheet(isPresented: $showVideos) { VideosSheet(recipe: recipe) }
         .sheet(isPresented: $showIngredients) {
             NavigationStack {
                 List {

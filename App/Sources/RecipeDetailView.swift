@@ -35,6 +35,9 @@ struct RecipeDetailView: View {
                 Button { cooking = true } label: { Label("Start cooking", systemImage: "play.fill") }.buttonStyle(MainButtonStyle()).accessibilityIdentifier("cook")
                 ingredientsBlock
                 stepsBlock
+                if !r.videos.isEmpty {
+                    block("Videos", "video", Theme.plum) { ForEach(r.videos) { VideoClipView(video: $0) } }
+                }
                 cookedBlock
                 if !r.notes.isEmpty {
                     block("Notes", "note.text", Theme.plum) { Text(r.notes).foregroundStyle(Theme.ink).textSelection(.enabled) }

@@ -61,6 +61,19 @@ enum Guide {
             ]
         ),
         GuideSection(
+            id: "videos",
+            title: "Videos",
+            symbol: "video",
+            lines: [
+                "In Edit, the Videos part sits below Photos.",
+                "Record a clip with the camera on iPhone and iPad, or choose one from your photos or a file, also on Mac.",
+                "Give each clip a short caption, like how the dough should feel.",
+                "One or two clips per recipe is the idea, but there is no limit.",
+                "A clip that is still arriving from iCloud shows Waiting for iCloud.",
+                "The recipe page plays the clips with their captions, and Cook mode has a small Videos button."
+            ]
+        ),
+        GuideSection(
             id: "cook-mode",
             title: "Cook mode",
             symbol: "flame",
@@ -108,6 +121,22 @@ enum Guide {
     ]
 
     static let whatsNew: [WhatsNewEntry] = [
+        WhatsNewEntry(
+            id: "0.3",
+            date: "3 Dec 2026",
+            items: [
+                "New: Videos in a recipe, in a Videos part of the editor below Photos.",
+                "New: record a clip with the camera on iPhone and iPad, or choose one from your photo library or a file (also on Mac).",
+                "New: each clip has a short caption, like \"how the dough should feel\"; there is no limit, but one or two per recipe is the idea.",
+                "New: clips are saved as their own files in the iCloud Recipes folder (Videos/<id>.mov), not inside the recipe file, and reach your other devices through iCloud.",
+                "New: a clip that is still arriving shows Waiting for iCloud.",
+                "New: the recipe page has a Videos block that plays the clips with their captions.",
+                "New: Cook mode has a small Videos button that opens the clips in a sheet.",
+                "Changed: removing a clip from a recipe deletes its file.",
+                "Changed: removing a recipe keeps its videos until you delete it forever from Removed.",
+                "Changed: How it works has a new Videos part."
+            ]
+        ),
         WhatsNewEntry(
             id: "0.2",
             date: "3 Dec 2026",
