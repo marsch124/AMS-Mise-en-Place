@@ -83,10 +83,12 @@ struct RecipeEditorView: View {
                 mark("Temp", "thermometer.medium", "Temperature: ")
             }
             Button { if !dictation.listening { spoken = r.notes + (r.notes.isEmpty || r.notes.hasSuffix("\n") || r.notes.hasSuffix(" ") ? "" : "\n") }; dictation.toggle() } label: {
-                Label(dictation.listening ? "Stop dictating" : "Dictate", systemImage: dictation.listening ? "stop.fill" : "mic.fill").font(.title3.bold())
-                    .padding(.vertical, 6)
+                Label(dictation.listening ? "Stop" : "Dictate", systemImage: dictation.listening ? "stop.fill" : "mic.fill")
+                    .font(.title3.weight(.semibold)).foregroundStyle(.white)
+                    .frame(width: 190, height: 54)
+                    .background(dictation.listening ? Theme.plum : Theme.clayFill, in: Capsule())
             }
-            .buttonStyle(MainButtonStyle()).accessibilityIdentifier("dictate")
+            .buttonStyle(.plain).accessibilityIdentifier("dictate")
         }
         .padding(.horizontal).padding(.vertical, 10).background(.bar)
     }
