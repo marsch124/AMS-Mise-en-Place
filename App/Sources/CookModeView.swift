@@ -27,7 +27,7 @@ struct CookModeView: View {
             ProgressView(value: Double(index + 1), total: Double(max(1, recipe.steps.count))).tint(Theme.clay).padding(.horizontal)
             Spacer(minLength: 0)
             if let s = step {
-                ScrollView {
+                GeometryReader { geo in ScrollView {
                     VStack(spacing: 20) {
                         Text(s.text).font(.system(size: 30, weight: .medium, design: .rounded)).foregroundStyle(Theme.ink).multilineTextAlignment(.center)
                         HStack(spacing: 12) {
@@ -37,13 +37,13 @@ struct CookModeView: View {
                                     .buttonStyle(MainButtonStyle()).frame(maxWidth: 300).accessibilityIdentifier("cook-timer")
                             }
                         }
-                    }.padding(24).frame(maxWidth: .infinity)
-                }
+                    }.padding(24).frame(maxWidth: .infinity, minHeight: geo.size.height)
+                } }
             } else { Text("This recipe has no steps yet.").foregroundStyle(Theme.soft) }
             Spacer(minLength: 0)
             TimerStrip(center: model.timers).padding(.bottom, 8)
             HStack(spacing: 12) {
-                Button { if index > 0 { index -= 1 } } label: { Label("Back", systemImage: "chevron.left") }.buttonStyle(.bordered).controlSize(.large)
+                Button { if index > 0 { index -= 1 } } label: { Label("Back", systemImage: "chevron.left") }.buttonStyle(SecondaryButtonStyle()).frame(width: 120)
                     .keyboardShortcut(.leftArrow, modifiers: []).disabled(index == 0)
                 Button { if index < recipe.steps.count - 1 { index += 1 } else { dismiss() } } label: {
                     Label(index < recipe.steps.count - 1 ? "Next step" : "Finish", systemImage: index < recipe.steps.count - 1 ? "chevron.right" : "checkmark")

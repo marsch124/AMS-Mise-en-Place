@@ -24,7 +24,7 @@ struct RecipeDetailView: View {
                     if !r.summary.isEmpty { Text(r.summary).foregroundStyle(Theme.soft) }
                     sourceLine
                     HStack(spacing: 8) {
-                        if r.prepMinutes > 0 { Chip(symbol: "knife", text: "Prep \(TimeTemp.clock(r.prepMinutes * 60))") }
+                        if r.prepMinutes > 0 { Chip(symbol: "fork.knife", text: "Prep \(TimeTemp.clock(r.prepMinutes * 60))") }
                         if r.cookMinutes > 0 { Chip(symbol: "flame", text: "Cook \(TimeTemp.clock(r.cookMinutes * 60))") }
                         if let o = r.ovenC { Chip(symbol: "thermometer.medium", text: "\(o) °C", tint: Theme.honey) }
                     }

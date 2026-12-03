@@ -55,11 +55,11 @@ struct RecipeEditorView: View {
     var notesSection: some View {
         Group {
             Section("Notes") {
-                HStack(spacing: 6) {
+                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
                     quick("Ingredient", "carrot", "Ingredient: ")
                     quick("Step", "list.number", "Step: ")
                     quick("Time", "clock", "Time: ")
-                    quick("Temp", "thermometer.medium", "Temperature: ")
+                    quick("Temperature", "thermometer.medium", "Temperature: ")
                 }
                 TextEditor(text: $r.notes).frame(minHeight: 220).accessibilityIdentifier("notes")
                 Text("Write fast, in any order. Claude sorts it out afterwards.").font(.footnote).foregroundStyle(Theme.soft)
@@ -77,7 +77,7 @@ struct RecipeEditorView: View {
         Button {
             if !r.notes.isEmpty && !r.notes.hasSuffix("\n") { r.notes += "\n" }
             r.notes += prefix
-        } label: { Label(title, systemImage: symbol).font(.footnote).lineLimit(1) }.buttonStyle(.bordered).controlSize(.small)
+        } label: { Label(title, systemImage: symbol).font(.subheadline).lineLimit(1).frame(maxWidth: .infinity) }.buttonStyle(SecondaryButtonStyle())
     }
 
     // MARK: the recipe

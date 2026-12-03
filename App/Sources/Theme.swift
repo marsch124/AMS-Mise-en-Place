@@ -44,3 +44,11 @@ struct Chip: View {
             .padding(.vertical, 3).padding(.horizontal, 8).background(tint.opacity(0.13), in: Capsule())
     }
 }
+
+struct SecondaryButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.font(.headline).foregroundStyle(Theme.clay)
+            .padding(.vertical, 10).padding(.horizontal, 16).frame(maxWidth: .infinity)
+            .background(Theme.clay.opacity(configuration.isPressed ? 0.22 : 0.13), in: RoundedRectangle(cornerRadius: 12))
+    }
+}

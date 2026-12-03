@@ -92,7 +92,7 @@ struct RecipeCard: View {
                     if recipe.status == .draft { Chip(symbol: "pencil.line", text: "Notes", tint: Theme.plum).background(Theme.paper, in: Capsule()).padding(6) }
                 }
             VStack(alignment: .leading, spacing: 3) {
-                Text(recipe.title.isEmpty ? "Untitled" : recipe.title).font(.headline).foregroundStyle(Theme.ink).lineLimit(2)
+                Text(recipe.title.isEmpty ? "Untitled" : recipe.title).font(.headline).foregroundStyle(Theme.ink).lineLimit(2, reservesSpace: true)
                 HStack(spacing: 8) {
                     if recipe.totalMinutes > 0 { Label(TimeTemp.clock(recipe.totalMinutes * 60), systemImage: "clock") }
                     Label("\(recipe.servings)", systemImage: "person.2")
