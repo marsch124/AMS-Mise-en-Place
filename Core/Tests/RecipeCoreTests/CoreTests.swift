@@ -65,4 +65,16 @@ final class CoreTests: XCTestCase {
         let r = try RecipeJSON.decoder.decode(Recipe.self, from: Data(#"{"title":"Old","newThing":1}"#.utf8))
         XCTAssertEqual(r.title, "Old"); XCTAssertEqual(r.servings, 4); XCTAssertEqual(r.status, .ready)
     }
+    func testNewerFileOnDiskIsNeverOverwritten() throws {
+        let s = RecipeStore(root: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+        let old = Recipe(title: "Soup")
+        try s.save(old)
+        var other = try XCTUnwrap(s.loadAll().first); other.title = "Soup, better"
+        Thread.sleep(forTimeInterval: 1.2)
+        try s.save(other)                                   // another device saved later
+        var stale = old; stale.title = "Soup, old edit"
+        try s.save(stale)                                   // an editor opened on the old copy
+        let all = s.loadAll().map(\.title).sorted()
+        XCTAssertEqual(all.count, 2); XCTAssertTrue(all.contains("Soup, better")); XCTAssertTrue(all.contains("Soup, old edit (other device)"))
+    }
 }

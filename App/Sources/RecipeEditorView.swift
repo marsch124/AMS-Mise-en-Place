@@ -40,9 +40,10 @@ struct RecipeEditorView: View {
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction) }
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { autosave?.cancel(); dismiss() }.keyboardShortcut(.cancelAction) }
                 ToolbarItem(placement: .confirmationAction) { Button("Save") { save() }.keyboardShortcut(.defaultAction).accessibilityIdentifier("save") }
             }
+            .onDisappear { autosave?.cancel() }
             .onChange(of: r) { _, _ in scheduleAutosave() }
             .onChange(of: stepsText) { _, _ in scheduleAutosave() }
         }

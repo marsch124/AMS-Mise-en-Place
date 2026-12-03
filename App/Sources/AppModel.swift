@@ -5,6 +5,8 @@ import RecipeCore
     @Published var recipes: [Recipe] = []
     @Published var removed: [Recipe] = []
     @Published var usingICloud = false
+    @Published var lastError: String?
+    private var loadGeneration = 0
     @Published var apiKey: String = KeyVault.read()
     let timers = TimerCenter()
     private(set) var store: RecipeStore
@@ -14,7 +16,9 @@ import RecipeCore
     static let iCloudID = "iCloud.com.schabbauer.AMSMiseEnPlace"
 
     init(root: URL? = nil) {
-        let local = root ?? FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("AMS Mise en Place", isDirectory: true)
+        let demo = CommandLine.arguments.contains("-demo")
+        let local = root ?? (demo ? FileManager.default.temporaryDirectory.appendingPathComponent("MiseEnPlaceDemo", isDirectory: true)
+                                  : FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("AMS Mise en Place", isDirectory: true))
         store = RecipeStore(root: local)
         if CommandLine.arguments.contains("-demo") { Self.seedDemo(store) }
         reload()
@@ -29,10 +33,13 @@ import RecipeCore
         let local = store.root
         let newStore = RecipeStore(root: docs)
         // Recipes made before iCloud was on are copied across once (a file already there is kept).
-        for r in store.loadAll() where !newStore.loadAll().contains(where: { $0.id == r.id }) { try? newStore.save(r) }
+        let known = newStore.knownIDs()
+        for r in store.loadAll() where !known.contains(r.id) { try? newStore.saveExact(r) }
         _ = local
         store = newStore; usingICloud = true
         reload(); watch()
+        // Files that were still in iCloud only are asked for; look again a little later.
+        for delay in [2.0, 6.0, 15.0] { Task { try? await Task.sleep(nanoseconds: UInt64(delay * 1e9)); reload() } }
     }
 
     private func watch() {
@@ -47,18 +54,36 @@ import RecipeCore
         q.start(); query = q
     }
 
+    /// Reads the files away from the screen, then keeps for each recipe the NEWER of what is shown and what is on disk.
     func reload() {
-        recipes = store.loadAll(); removed = store.loadRemoved()
+        loadGeneration += 1
+        let gen = loadGeneration, st = store
+        Task.detached {
+            let all = st.loadAll(), gone = st.loadRemoved()
+            await MainActor.run {
+                guard gen == self.loadGeneration else { return }
+                let current = Dictionary(uniqueKeysWithValues: self.recipes.map { ($0.id, $0) })
+                self.recipes = all.map { d in (current[d.id].map { $0.updatedAt > d.updatedAt ? $0 : d }) ?? d }
+                    .sorted { $0.updatedAt > $1.updatedAt }
+                self.removed = gone
+            }
+        }
     }
 
     func save(_ r: Recipe) {
-        try? store.save(r)
-        var x = r; x.updatedAt = Date()
-        if let i = recipes.firstIndex(where: { $0.id == r.id }) { recipes[i] = x } else { recipes.insert(x, at: 0) }
-        recipes.sort { $0.updatedAt > $1.updatedAt }
+        do {
+            let written = try store.save(r)
+            if let i = recipes.firstIndex(where: { $0.id == written.id }) { recipes[i] = written } else { recipes.insert(written, at: 0) }
+            recipes.sort { $0.updatedAt > $1.updatedAt }
+        } catch { lastError = "Could not save “\(r.title)”. \(error.localizedDescription)" }
     }
-    func remove(_ r: Recipe) { try? store.remove(r); recipes.removeAll { $0.id == r.id }; removed = store.loadRemoved() }
-    func restore(_ r: Recipe) { try? store.restore(r); reload() }
+    func remove(_ r: Recipe) {
+        do { try store.remove(r); recipes.removeAll { $0.id == r.id }; removed = store.loadRemoved() }
+        catch { lastError = "Could not remove “\(r.title)”. It is still in your list." }
+    }
+    func restore(_ r: Recipe) {
+        do { try store.restore(r); reload() } catch { lastError = "Could not restore “\(r.title)”." }
+    }
     func deleteForever(_ r: Recipe) { store.deleteForever(r); removed.removeAll { $0.id == r.id } }
     func setKey(_ k: String) { apiKey = k; KeyVault.write(k) }
     var hasKey: Bool { !apiKey.trimmingCharacters(in: .whitespaces).isEmpty }

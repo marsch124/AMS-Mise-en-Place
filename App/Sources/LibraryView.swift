@@ -61,6 +61,9 @@ struct LibraryView: View {
             }
             .sheet(isPresented: $showAdd) { AddView { r in showAdd = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { editing = r } } }
             .sheet(isPresented: $showSettings) { SettingsView() }
+            .alert("Something went wrong", isPresented: Binding(get: { model.lastError != nil }, set: { if !$0 { model.lastError = nil } })) {
+                Button("OK") { model.lastError = nil }
+            } message: { Text(model.lastError ?? "") }
             .sheet(item: $editing) { r in RecipeEditorView(recipe: r, isNew: true) }
         }
     }

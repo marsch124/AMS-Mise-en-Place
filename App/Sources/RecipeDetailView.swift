@@ -48,6 +48,7 @@ struct RecipeDetailView: View {
             }.padding().frame(maxWidth: 760).frame(maxWidth: .infinity)
         }
         .background(Theme.paper)
+        .onChange(of: r.servings) { _, new in servings = new }
         .navigationTitle(r.title)
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)

@@ -37,23 +37,47 @@ public final class RecipeStore: @unchecked Sendable {
         return out
     }
 
-    /// Saves (new or changed). Only a newer copy replaces an older one; a copy from another device that is newer wins.
-    public func save(_ recipe: Recipe) throws {
-        var r = recipe; r.updatedAt = Date()
-        let data = try RecipeJSON.encoder.encode(r)
-        try coordinatedWrite(data, to: fileURL(r.id, in: recipesDir))
+    /// Saves (new or changed). If the file on disk is NEWER than the copy being saved (another device changed it meanwhile),
+    /// the newer one is kept and this copy is saved beside it as "<title> (other device)". Returns what was written.
+    @discardableResult
+    public func save(_ recipe: Recipe) throws -> Recipe {
+        var r = recipe
+        let url = fileURL(r.id, in: recipesDir)
+        if let data = coordinatedRead(url), let disk = try? RecipeJSON.decoder.decode(Recipe.self, from: data),
+           disk.updatedAt > recipe.updatedAt.addingTimeInterval(0.5), disk != recipe {
+            r.id = UUID(); r.title += " (other device)"
+        }
+        r.updatedAt = Date()
+        try coordinatedWrite(try RecipeJSON.encoder.encode(r), to: fileURL(r.id, in: recipesDir))
+        return r
+    }
+
+    /// Copies a recipe as it is (no new time stamp) — used when moving local recipes into iCloud.
+    public func saveExact(_ recipe: Recipe) throws {
+        try coordinatedWrite(try RecipeJSON.encoder.encode(recipe), to: fileURL(recipe.id, in: recipesDir))
+    }
+
+    /// Ids of recipes already in the folder, including files iCloud has not downloaded yet.
+    public func knownIDs() -> Set<UUID> {
+        var ids = Set<UUID>()
+        for n in (try? fm.contentsOfDirectory(atPath: recipesDir.path)) ?? [] {
+            var name = n
+            if name.hasPrefix(".") && name.hasSuffix(".icloud") { name = String(name.dropFirst().dropLast(7)) }
+            if name.hasSuffix(".json"), let id = UUID(uuidString: String(name.dropLast(5))) { ids.insert(id) }
+        }
+        return ids
     }
 
     /// "Remove": the file moves to Removed and the recipe leaves the list; Restore brings it back.
     public func remove(_ recipe: Recipe) throws {
         var r = recipe; r.removedAt = Date()
-        try coordinatedWrite(try RecipeJSON.encoder.encode(r), to: fileURL(r.id, in: removedDir))
-        try? coordinatedDelete(fileURL(r.id, in: recipesDir))
+        try coordinatedWrite(try RecipeJSON.encoder.encode(r), to: fileURL(r.id, in: removedDir))   // the copy exists first…
+        try coordinatedDelete(fileURL(r.id, in: recipesDir))                                          // …then the original goes
     }
 
     public func restore(_ recipe: Recipe) throws {
         var r = recipe; r.removedAt = nil
-        try save(r)
+        try saveExact(r)
         try? coordinatedDelete(fileURL(r.id, in: removedDir))
     }
 
