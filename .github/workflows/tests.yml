@@ -1,0 +1,10 @@
+name: Tests
+# Every push runs the rules tests. A red run means the build is not fit to install.
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  core:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test --package-path Core

@@ -1,0 +1,80 @@
+import SwiftUI
+import RecipeCore
+
+struct SettingsView: View {
+    @EnvironmentObject var model: AppModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var key = ""
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Claude") {
+                    SecureField("Anthropic key", text: $key).autocorrectionDisabled().accessibilityIdentifier("key")
+                    Button { model.setKey(key) } label: { Label("Save key", systemImage: "key") }.buttonStyle(MainButtonStyle())
+                    Text(model.hasKey ? "A key is saved in your iCloud Keychain, so all your devices have it." : "Paste your key once. It turns notes and photos into recipes.").font(.footnote).foregroundStyle(Theme.soft)
+                }
+                Section("Your recipes") {
+                    Label(model.usingICloud ? "Saved in iCloud, synced between your devices" : "Saved on this device only (iCloud is not available)", systemImage: model.usingICloud ? "icloud" : "externaldrive")
+                        .foregroundStyle(model.usingICloud ? Theme.sage : Theme.honey)
+                    NavigationLink { RemovedView() } label: { Label("Removed (\(model.removed.count))", systemImage: "trash") }
+                }
+                Section("About") {
+                    NavigationLink { HowItWorksView() } label: { Label("How it works", systemImage: "questionmark.circle") }
+                    NavigationLink { WhatsNewView() } label: { Label("What's new", systemImage: "sparkles") }
+                    LabeledContent("Version", value: AppModel.version)
+                }
+            }
+            .formStyle(.grouped).scrollContentBackground(.hidden).background(Theme.paper)
+            .navigationTitle("Settings")
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.keyboardShortcut(.cancelAction) } }
+            .onAppear { key = model.apiKey }
+        }
+        #if os(macOS)
+        .frame(minWidth: 460, minHeight: 520)
+        #endif
+    }
+}
+
+struct RemovedView: View {
+    @EnvironmentObject var model: AppModel
+    var body: some View {
+        List {
+            if model.removed.isEmpty { Text("Nothing removed.").foregroundStyle(Theme.soft) }
+            ForEach(model.removed) { r in
+                HStack {
+                    Text(r.title.isEmpty ? "Untitled" : r.title)
+                    Spacer()
+                    Button { model.restore(r) } label: { Label("Restore", systemImage: "arrow.uturn.backward") }.buttonStyle(.bordered)
+                    Button(role: .destructive) { model.deleteForever(r) } label: { Label("Delete forever", systemImage: "trash") }.buttonStyle(.bordered)
+                }
+            }
+        }.navigationTitle("Removed")
+    }
+}
+
+struct HowItWorksView: View {
+    var body: some View {
+        List(Guide.howItWorks) { s in
+            Section {
+                ForEach(s.lines, id: \.self) { Text($0).foregroundStyle(Theme.ink) }
+            } header: { Label(s.title, systemImage: s.symbol).foregroundStyle(Theme.clay).font(.headline) }
+        }.navigationTitle("How it works")
+    }
+}
+
+struct WhatsNewView: View {
+    var body: some View {
+        List(Guide.whatsNew) { e in
+            Section {
+                ForEach(e.items, id: \.self) { Label($0, systemImage: "circle.fill").labelStyle(BulletStyle()) }
+            } header: { Text("\(e.id) · \(e.date)").font(.headline).foregroundStyle(Theme.clay) }
+        }.navigationTitle("What's new")
+    }
+}
+
+struct BulletStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) { Text("•").foregroundStyle(Theme.clay); configuration.title }
+    }
+}

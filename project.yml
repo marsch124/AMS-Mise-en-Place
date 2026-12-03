@@ -1,0 +1,80 @@
+# XcodeGen spec — run `xcodegen generate`. ONE target for iPhone, iPad and Mac. Nothing real goes in this repository.
+name: AMSMiseEnPlace
+options:
+  bundleIdPrefix: com.schabbauer
+  deploymentTarget:
+    iOS: "17.0"
+    macOS: "14.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    DEVELOPMENT_TEAM: D24ENP83QQ
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1"
+    CURRENT_PROJECT_VERSION: "1"
+packages:
+  RecipeCore:
+    path: Core
+targets:
+  AMSMiseEnPlace:
+    type: application
+    supportedDestinations: [iOS, macOS]
+    sources:
+      - path: App/Sources
+      - path: App/Resources/Assets.xcassets
+    dependencies:
+      - package: RecipeCore
+    entitlements:
+      path: App/Config/AMSMiseEnPlace.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.network.client: true
+        com.apple.security.files.user-selected.read-only: true
+        com.apple.security.personal-information.photos-library: true
+        com.apple.security.device.camera: true
+        com.apple.developer.icloud-container-identifiers: [iCloud.com.schabbauer.AMSMiseEnPlace]
+        com.apple.developer.ubiquity-container-identifiers: [iCloud.com.schabbauer.AMSMiseEnPlace]
+        com.apple.developer.icloud-services: [CloudDocuments]
+        keychain-access-groups: [$(AppIdentifierPrefix)com.schabbauer.AMSMiseEnPlace]
+    settings:
+      base:
+        PRODUCT_NAME: "AMS Mise en Place"
+        PRODUCT_MODULE_NAME: AMSMiseEnPlace
+        EXECUTABLE_NAME: AMSMiseEnPlace
+        PRODUCT_BUNDLE_IDENTIFIER: com.schabbauer.AMSMiseEnPlace
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        INFOPLIST_FILE: App/Config/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+    info:
+      path: App/Config/Info.plist
+      properties:
+        CFBundleDisplayName: Mise en Place
+        CFBundleName: AMS Mise en Place
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleIconName: AppIcon
+        # A Mac category that exists (Food & Drink once stopped every Mac install from TestFlight).
+        LSApplicationCategoryType: public.app-category.lifestyle
+        ITSAppUsesNonExemptEncryption: false
+        NSCameraUsageDescription: Take a photo of a dish, a recipe card or a cookbook page.
+        NSPhotoLibraryUsageDescription: Pick photos of dishes and recipe pages to keep with a recipe.
+        UILaunchScreen:
+          UIColorName: ""
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        NSUbiquitousContainers:
+          iCloud.com.schabbauer.AMSMiseEnPlace:
+            NSUbiquitousContainerIsDocumentScopePublic: true
+            NSUbiquitousContainerName: AMS Mise en Place
+            NSUbiquitousContainerSupportedFolderLevels: Any
+schemes:
+  AMSMiseEnPlace:
+    build:
+      targets:
+        AMSMiseEnPlace: all
+    test:
+      targets:
+        - package: RecipeCore/RecipeCoreTests

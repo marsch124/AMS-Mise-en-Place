@@ -1,0 +1,68 @@
+import XCTest
+@testable import RecipeCore
+
+final class CoreTests: XCTestCase {
+    func testAmountsFormat() {
+        XCTAssertEqual(Amounts.format(1.5), "1½"); XCTAssertEqual(Amounts.format(0.25), "¼")
+        XCTAssertEqual(Amounts.format(200), "200"); XCTAssertEqual(Amounts.format(2.46), "2.5")
+    }
+    func testIngredientParse() {
+        let a = IngredientParser.parse("200 g flour, sifted")
+        XCTAssertEqual(a.amount, 200); XCTAssertEqual(a.unit, "g"); XCTAssertEqual(a.name, "flour"); XCTAssertEqual(a.note, "sifted")
+        XCTAssertEqual(IngredientParser.parse("1 1/2 tsp salt").amount, 1.5)
+        XCTAssertEqual(IngredientParser.parse("½ cup milk").amount, 0.5)
+        XCTAssertEqual(IngredientParser.parse("1½ cups milk").amount, 1.5)
+        XCTAssertNil(IngredientParser.parse("salt to taste").amount)
+        XCTAssertEqual(IngredientParser.parse("2 onions").name, "onions")
+    }
+    func testScaling() {
+        let i = Ingredient(name: "flour", amount: 200, unit: "g")
+        XCTAssertEqual(IngredientParser.line(i, from: 4, to: 6), "300 g flour")
+        XCTAssertEqual(IngredientParser.line(Ingredient(name: "milk", amount: 1, unit: "cup"), from: 2, to: 1), "½ cup milk")
+    }
+    func testTimeTemp() {
+        XCTAssertEqual(TimeTemp.seconds(in: "Simmer 1 h 30 min"), 5400)
+        XCTAssertEqual(TimeTemp.seconds(in: "Bake 20 minutes"), 1200)
+        XCTAssertNil(TimeTemp.seconds(in: "Stir well"))
+        XCTAssertEqual(TimeTemp.celsius(in: "Heat the oven to 180°C"), 180)
+        XCTAssertEqual(TimeTemp.celsius(in: "Preheat to 350 °F"), 175)
+        XCTAssertEqual(TimeTemp.clock(5400), "1 h 30 min")
+        XCTAssertEqual(TimeTemp.countdown(125), "2:05")
+    }
+    func testEditorRoundTrip() {
+        let groups = IngredientParser.groups(fromEditorText: "# Sauce\n2 tbsp butter\n100 ml cream\n# Pasta\n300 g spaghetti")
+        XCTAssertEqual(groups.count, 2); XCTAssertEqual(groups[0].items.count, 2)
+        XCTAssertEqual(StepText.steps(fromEditorText: "1. Boil water 10 min\nStep 2: Drain").map(\.text), ["Boil water 10 min", "Drain"])
+        XCTAssertEqual(StepText.steps(fromEditorText: "Boil water 10 min").first?.timerSeconds, 600)
+    }
+    func testWebRecipe() {
+        let html = """
+        <html><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite"},{"@type":"Recipe","name":"Pancakes","prepTime":"PT10M","cookTime":"PT20M","recipeYield":"4 servings","recipeIngredient":["200 g flour","2 eggs"],"recipeInstructions":[{"@type":"HowToStep","text":"Mix everything."},{"@type":"HowToStep","text":"Fry 3 min per side at 180°C."}]}]}</script></html>
+        """
+        let r = WebRecipe.recipe(fromHTML: html, url: "https://www.example.com/p")
+        XCTAssertEqual(r?.title, "Pancakes"); XCTAssertEqual(r?.servings, 4); XCTAssertEqual(r?.prepMinutes, 10); XCTAssertEqual(r?.cookMinutes, 20)
+        XCTAssertEqual(r?.allIngredients.count, 2); XCTAssertEqual(r?.steps.count, 2); XCTAssertEqual(r?.steps.last?.timerSeconds, 180)
+        XCTAssertEqual(r?.source.name, "example.com")
+        XCTAssertEqual(WebRecipe.minutes(fromISO: "PT1H30M"), 90)
+    }
+    func testClaudeResponse() throws {
+        let json = #"{"content":[{"type":"tool_use","name":"save_recipe","input":{"title":"Ragù","servings":4,"ingredientGroups":[{"items":[{"name":"beef cheek","amount":800,"unit":"g"}]}],"steps":[{"text":"Braise","timerMinutes":180,"temperatureC":160}]}}]}"#
+        let r = try ClaudeTidy.recipe(fromResponse: Data(json.utf8), source: RecipeSource(kind: .restaurant, name: "Anna"))
+        XCTAssertEqual(r.title, "Ragù"); XCTAssertEqual(r.steps.first?.timerSeconds, 10800); XCTAssertEqual(r.ovenC, 160)
+        XCTAssertThrowsError(try ClaudeTidy.recipe(fromResponse: Data("{}".utf8), source: RecipeSource()))
+        XCTAssertNoThrow(try ClaudeTidy.requestBody(text: "x", images: [Data([1, 2])]))
+    }
+    func testStoreSaveRemoveRestore() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let s = RecipeStore(root: dir)
+        let r = Recipe(title: "Soup", photos: [RecipePhoto(jpeg: Data([1, 2, 3]))])
+        try s.save(r); XCTAssertEqual(s.loadAll().count, 1)
+        XCTAssertEqual(s.loadAll().first?.photos.first?.jpeg, Data([1, 2, 3]))
+        try s.remove(r); XCTAssertEqual(s.loadAll().count, 0); XCTAssertEqual(s.loadRemoved().count, 1)
+        try s.restore(r); XCTAssertEqual(s.loadAll().count, 1); XCTAssertEqual(s.loadRemoved().count, 0)
+    }
+    func testTolerantDecoding() throws {
+        let r = try RecipeJSON.decoder.decode(Recipe.self, from: Data(#"{"title":"Old","newThing":1}"#.utf8))
+        XCTAssertEqual(r.title, "Old"); XCTAssertEqual(r.servings, 4); XCTAssertEqual(r.status, .ready)
+    }
+}
