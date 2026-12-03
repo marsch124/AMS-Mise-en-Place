@@ -241,7 +241,7 @@ struct RecipeEditorView: View {
         do {
             var out = try await ClaudeTidy.run(text: text, images: r.photos.prefix(4).compactMap { ImageTools.jpeg(from: $0.jpeg, maxPixel: 1000) },
                                                key: model.apiKey, source: r.source, notes: r.notes)
-            out.id = r.id; out.createdAt = r.createdAt; out.photos = r.photos; out.status = .ready; out.source = r.source
+            out.id = r.id; out.createdAt = r.createdAt; out.photos = r.photos; out.status = .ready; out.source = r.source; out.eventDate = r.eventDate; out.cooked = r.cooked; out.favourite = r.favourite
             if out.title.isEmpty { out.title = r.title }
             r = out
             ingredientsText = IngredientParser.editorText(r.ingredients); stepsText = StepText.editorText(r.steps)
