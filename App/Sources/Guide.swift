@@ -42,9 +42,9 @@ enum Guide {
             title: "Live notes",
             symbol: "pencil.and.list.clipboard",
             lines: [
-                "Write freely; the title, chef and place are optional.",
-                "The big Dictate button writes what you say, in English, with one press.",
-                "Ingredient, Step, Time and Temp start a new line, even while you dictate.",
+                "Title, chef, place and date sit in one summary line; tap it to change them.",
+                "The notes box fills the space above the keyboard, so what you type is never hidden.",
+                "Dictate sits in the middle with Camera on its left and Photo on its right; Ingredient, Step, Time and Temp are a slim row.",
                 "Make recipe turns notes and photos into a recipe you check before saving."
             ]
         ),
@@ -55,7 +55,8 @@ enum Guide {
             lines: [
                 "Change the servings and all amounts change with them.",
                 "Tick an ingredient when you have it, and tap a time to start a timer.",
-                "Tap the star to make it a favourite.",
+                "Cooked it adds today's date and a short note, listed oldest first; each can be removed.",
+                "Share makes a one-page PDF to send by Messages, Mail or AirDrop; the star makes a favourite.",
                 "Remove puts the recipe in the Removed folder, not gone at once."
             ]
         ),
@@ -100,12 +101,29 @@ enum Guide {
                 "A filled star means a favourite recipe.",
                 "A tick box means the ingredient is already at hand.",
                 "A timer chip means tap it to start a timer.",
-                "A pencil with a dot and Notes in progress means the recipe is not finished yet."
+                "A pencil with a dot and Notes in progress means the recipe is not finished yet.",
+                "Cooked 3 times means the recipe has three Cooked it entries."
             ]
         )
     ]
 
     static let whatsNew: [WhatsNewEntry] = [
+        WhatsNewEntry(
+            id: "0.2",
+            date: "3 Dec 2026",
+            items: [
+                "Changed: the live notes page is reorganised so what you type is never hidden.",
+                "Changed: title, chef, place and date are now one tappable summary line.",
+                "Changed: the notes box fills the space above the keyboard.",
+                "Changed: photos show as a thin strip.",
+                "Changed: Ingredient, Step, Time and Temp are a slim row of buttons.",
+                "Changed: the Dictate pill sits in the middle of a row, with a Camera icon button on its left and a Photo icon button on its right (icons only).",
+                "New: a Date for each recipe or set of notes, set on the notes page beside Place and shown on the recipe page after the chef and place.",
+                "New: Cooked it, a button on the recipe page that adds an entry with the date and a short note such as \"less salt next time\".",
+                "New: the Cooked it entries are listed on the recipe page, oldest first, and each can be removed; the library card does not change.",
+                "New: Share, a button on the recipe page that makes a clean one-page PDF with photo, ingredients, steps and notes, to send by Messages, Mail or AirDrop."
+            ]
+        ),
         WhatsNewEntry(
             id: "0.1",
             date: "3 Dec 2026",

@@ -16,7 +16,7 @@ struct AddView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     card("Take notes live", "Cooking with a chef? Write and photograph as it happens, then turn it into a recipe.", "pencil.line", Theme.plum) {
-                        Button { onRecipe(Recipe(status: .draft, source: RecipeSource(kind: .restaurant))) } label: { Label("Start notes", systemImage: "pencil.line") }
+                        Button { onRecipe(Recipe(status: .draft, source: RecipeSource(kind: .restaurant), eventDate: Date())) } label: { Label("Start notes", systemImage: "pencil.line") }
                             .buttonStyle(MainButtonStyle()).accessibilityIdentifier("start-notes")
                     }
                     card("From a web link", "Paste the address of a recipe page.", "link", Theme.sage) {
@@ -32,7 +32,7 @@ struct AddView: View {
                         if !model.hasKey { Text("Without a Claude key the words are read on this device and left in the notes for you to fix.").font(.footnote).foregroundStyle(Theme.soft) }
                     }
                     card("Write by hand", "Start with an empty recipe.", "square.and.pencil", Theme.clay) {
-                        Button { onRecipe(Recipe(status: .ready, source: RecipeSource(kind: .manual))) } label: { Label("New recipe", systemImage: "plus") }.buttonStyle(.bordered)
+                        Button { onRecipe(Recipe(status: .ready, source: RecipeSource(kind: .manual), eventDate: Date())) } label: { Label("New recipe", systemImage: "plus") }.buttonStyle(.bordered)
                     }
                     if !busy.isEmpty { HStack { ProgressView(); Text(busy).foregroundStyle(Theme.soft) } }
                     if !error.isEmpty { Text(error).foregroundStyle(.red).font(.footnote) }
@@ -69,7 +69,7 @@ struct AddView: View {
             req.setValue("Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15 Version/17 Safari/605.1.15", forHTTPHeaderField: "User-Agent")
             let (data, _) = try await URLSession.shared.data(for: req)
             let html = String(decoding: data, as: UTF8.self)
-            if var r = WebRecipe.recipe(fromHTML: html, url: s) { r.updatedAt = Date(); onRecipe(r); return }
+            if var r = WebRecipe.recipe(fromHTML: html, url: s) { r.updatedAt = Date(); r.eventDate = Date(); onRecipe(r); return }
             guard model.hasKey else { error = "This page has no recipe data I can read. Add a Claude key in Settings and try again."; return }
             busy = "Claude is reading the page…"
             let r = try await ClaudeTidy.run(text: "Recipe page text:\n" + WebRecipe.plainText(fromHTML: html), images: [], key: model.apiKey,

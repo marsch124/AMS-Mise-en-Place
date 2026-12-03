@@ -77,4 +77,15 @@ final class CoreTests: XCTestCase {
         let all = s.loadAll().map(\.title).sorted()
         XCTAssertEqual(all.count, 2); XCTAssertTrue(all.contains("Soup, better")); XCTAssertTrue(all.contains("Soup, old edit (other device)"))
     }
+    func testCookedLogAndDateSurviveSaving() throws {
+        let s = RecipeStore(root: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+        var r = Recipe(title: "Ragù", eventDate: Date(timeIntervalSince1970: 1_800_000_000))
+        r.cooked = [CookedEntry(date: Date(timeIntervalSince1970: 1_800_100_000), note: "less salt")]
+        try s.save(r)
+        let back = try XCTUnwrap(s.loadAll().first)
+        XCTAssertEqual(back.cooked.count, 1); XCTAssertEqual(back.cooked.first?.note, "less salt")
+        XCTAssertEqual(back.eventDate, Date(timeIntervalSince1970: 1_800_000_000))
+        let old = try RecipeJSON.decoder.decode(Recipe.self, from: Data(#"{"title":"Old"}"#.utf8))
+        XCTAssertNil(old.eventDate); XCTAssertEqual(old.cooked.count, 0)
+    }
 }

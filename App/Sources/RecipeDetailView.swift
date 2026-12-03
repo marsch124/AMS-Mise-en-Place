@@ -10,6 +10,9 @@ struct RecipeDetailView: View {
     @State private var editing = false
     @State private var cooking = false
     @State private var confirmRemove = false
+    @State private var addingCooked = false
+    @State private var cookedNote = ""
+    @State private var cookedDate = Date()
 
     init(recipe: Recipe) { self.recipe = recipe; _servings = State(initialValue: recipe.servings) }
 
@@ -32,6 +35,7 @@ struct RecipeDetailView: View {
                 Button { cooking = true } label: { Label("Start cooking", systemImage: "play.fill") }.buttonStyle(MainButtonStyle()).accessibilityIdentifier("cook")
                 ingredientsBlock
                 stepsBlock
+                cookedBlock
                 if !r.notes.isEmpty {
                     block("Notes", "note.text", Theme.plum) { Text(r.notes).foregroundStyle(Theme.ink).textSelection(.enabled) }
                 }
@@ -58,12 +62,15 @@ struct RecipeDetailView: View {
                 Button { var x = r; x.favourite.toggle(); model.save(x) } label: { Label(r.favourite ? "Unfavourite" : "Favourite", systemImage: r.favourite ? "star.fill" : "star") }
                     .tint(Theme.honey).accessibilityIdentifier("favourite")
             }
+            ToolbarItem(placement: .primaryAction) { ShareLink(item: RecipePDF(recipe: r), preview: SharePreview(r.title)) { Label("Share", systemImage: "square.and.arrow.up") }.accessibilityIdentifier("share") }
             ToolbarItem(placement: .primaryAction) { Button { editing = true } label: { Label("Edit", systemImage: "pencil") }.accessibilityIdentifier("edit") }
             ToolbarItem(placement: .automatic) { Button(role: .destructive) { confirmRemove = true } label: { Label("Remove", systemImage: "trash") } }
         }
         .confirmationDialog("Remove this recipe?", isPresented: $confirmRemove) {
             Button("Remove", role: .destructive) { model.remove(r); dismiss() }
         } message: { Text("It moves to the Removed folder in Settings. You can bring it back there.") }
+
+        .sheet(isPresented: $addingCooked) { cookedSheet }
         .sheet(isPresented: $editing) { RecipeEditorView(recipe: r, isNew: false) }
         #if os(iOS)
         .fullScreenCover(isPresented: $cooking) { CookModeView(recipe: r, servings: servings) }
@@ -74,13 +81,55 @@ struct RecipeDetailView: View {
 
     @ViewBuilder var sourceLine: some View {
         let s = r.source
-        let parts = [s.name, s.place].filter { !$0.isEmpty }.joined(separator: " · ")
+        let dateText = (r.eventDate).map { $0.formatted(date: .abbreviated, time: .omitted) } ?? ""
+        let parts = [s.name, s.place, dateText].filter { !$0.isEmpty }.joined(separator: " · ")
         if !parts.isEmpty || !s.url.isEmpty {
             HStack(spacing: 6) {
                 Image(systemName: s.kind == .restaurant ? "person.fill" : s.kind == .web ? "link" : s.kind == .photo ? "book" : "square.and.pencil")
                 if let u = URL(string: s.url), !s.url.isEmpty { Link(parts.isEmpty ? s.url : parts, destination: u) } else { Text(parts) }
             }.font(.subheadline).foregroundStyle(Theme.soft)
         }
+    }
+
+    var cookedBlock: some View {
+        block("Cooked", "frying.pan", Theme.plum) {
+            if !r.cooked.isEmpty { Text("Cooked \(r.cooked.count) time\(r.cooked.count == 1 ? "" : "s")").font(.subheadline.bold()).foregroundStyle(Theme.ink) }
+            ForEach(r.cooked.sorted { $0.date < $1.date }) { e in
+                HStack(alignment: .top) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(e.date.formatted(date: .abbreviated, time: .omitted)).font(.subheadline.bold()).foregroundStyle(Theme.plum)
+                        if !e.note.isEmpty { Text(e.note).foregroundStyle(Theme.ink) }
+                    }
+                    Spacer(minLength: 0)
+                    Button("Remove") { var x = r; x.cooked.removeAll { $0.id == e.id }; model.save(x) }.font(.footnote).buttonStyle(.plain).foregroundStyle(Theme.soft)
+                }
+            }
+            Button { cookedDate = Date(); cookedNote = ""; addingCooked = true } label: { Label("Cooked it", systemImage: "checkmark.circle") }
+                .buttonStyle(SecondaryButtonStyle()).accessibilityIdentifier("cookedit")
+        }
+    }
+
+    var cookedSheet: some View {
+        NavigationStack {
+            Form {
+                DatePicker("Date", selection: $cookedDate, displayedComponents: .date)
+                TextField("Short note (less salt next time…)", text: $cookedNote, axis: .vertical).lineLimit(1...4)
+            }
+            .navigationTitle("Cooked it")
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { addingCooked = false }.keyboardShortcut(.cancelAction) }
+                ToolbarItem(placement: .confirmationAction) { Button("Save") {
+                    var x = r; x.cooked.append(CookedEntry(date: cookedDate, note: cookedNote.trimmingCharacters(in: .whitespacesAndNewlines))); model.save(x); addingCooked = false
+                }.accessibilityIdentifier("cookedsave") }
+            }
+        }
+        #if os(macOS)
+        .frame(minWidth: 420, minHeight: 220)
+        #endif
+        .presentationDetents([.medium])
     }
 
     var ingredientsBlock: some View {

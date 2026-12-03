@@ -83,6 +83,17 @@ public struct RecipePhoto: Codable, Equatable, Identifiable, Sendable {
     }
 }
 
+public struct CookedEntry: Codable, Equatable, Identifiable, Sendable {
+    public var id: UUID
+    public var date: Date
+    public var note: String
+    public init(id: UUID = UUID(), date: Date = Date(), note: String = "") { self.id = id; self.date = date; self.note = note }
+    public init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        id = c.value(.id, UUID()); date = c.value(.date, Date()); note = c.value(.note, "")
+    }
+}
+
 public struct Recipe: Codable, Equatable, Identifiable, Sendable {
     public var id: UUID
     public var title: String
@@ -98,6 +109,8 @@ public struct Recipe: Codable, Equatable, Identifiable, Sendable {
     public var steps: [Step]
     public var notes: String          // live notes from the restaurant, or the recipe's own remarks
     public var photos: [RecipePhoto]
+    public var eventDate: Date?        // the day of the cooking session, or the day the recipe came to you
+    public var cooked: [CookedEntry]   // "Cooked it" log
     public var createdAt: Date
     public var updatedAt: Date
     public var removedAt: Date?
@@ -106,10 +119,10 @@ public struct Recipe: Codable, Equatable, Identifiable, Sendable {
                 favourite: Bool = false, source: RecipeSource = RecipeSource(), servings: Int = 4,
                 prepMinutes: Int = 0, cookMinutes: Int = 0, ovenC: Int? = nil,
                 ingredients: [IngredientGroup] = [], steps: [Step] = [], notes: String = "",
-                photos: [RecipePhoto] = [], createdAt: Date = Date(), updatedAt: Date = Date(), removedAt: Date? = nil) {
+                photos: [RecipePhoto] = [], eventDate: Date? = nil, cooked: [CookedEntry] = [], createdAt: Date = Date(), updatedAt: Date = Date(), removedAt: Date? = nil) {
         self.id = id; self.title = title; self.summary = summary; self.status = status; self.favourite = favourite
         self.source = source; self.servings = servings; self.prepMinutes = prepMinutes; self.cookMinutes = cookMinutes
-        self.ovenC = ovenC; self.ingredients = ingredients; self.steps = steps; self.notes = notes; self.photos = photos
+        self.ovenC = ovenC; self.ingredients = ingredients; self.steps = steps; self.notes = notes; self.photos = photos; self.eventDate = eventDate; self.cooked = cooked
         self.createdAt = createdAt; self.updatedAt = updatedAt; self.removedAt = removedAt
     }
 
@@ -120,7 +133,7 @@ public struct Recipe: Codable, Equatable, Identifiable, Sendable {
         servings = c.value(.servings, 4); prepMinutes = c.value(.prepMinutes, 0); cookMinutes = c.value(.cookMinutes, 0)
         ovenC = try? c.decodeIfPresent(Int.self, forKey: .ovenC)
         ingredients = c.value(.ingredients, []); steps = c.value(.steps, []); notes = c.value(.notes, "")
-        photos = c.value(.photos, []); createdAt = c.value(.createdAt, Date()); updatedAt = c.value(.updatedAt, Date())
+        photos = c.value(.photos, []); eventDate = try? c.decodeIfPresent(Date.self, forKey: .eventDate); cooked = c.value(.cooked, []); createdAt = c.value(.createdAt, Date()); updatedAt = c.value(.updatedAt, Date())
         removedAt = try? c.decodeIfPresent(Date.self, forKey: .removedAt)
     }
 

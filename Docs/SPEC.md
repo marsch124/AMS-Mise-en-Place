@@ -1,4 +1,4 @@
-# AMS Mise en Place — Specification, version 0.1
+# AMS Mise en Place — Specification, version 0.2
 
 Platforms: iPhone, iPad, Mac (SwiftUI). Data in iCloud Drive. Version shown in Settings.
 
@@ -58,7 +58,8 @@ Opens the Live notes screen with a new draft.
 Opens the Edit screen with an empty recipe.
 
 ## 5. Live notes (restaurant mode)
-- Fields: title, chef, place, date (date picker, default today), free text.
+- Layout (0.2), so typed text is never hidden: title, chef, place and date collapse into one tappable summary line; the notes box fills the space above the keyboard; photos show as a thin strip; Ingredient, Step, Time and Temperature are a slim row; the bottom row has the Dictate pill in the middle, a Camera icon button on its left and a Photo icon button on its right (icons only).
+- Fields: title, chef, place, date (eventDate, date picker, default today, set beside Place), free text.
 - Four buttons: Ingredient, Step, Time, Temperature. Each adds a new line to the free text that starts with that word and a colon, cursor placed after it.
 - Photos: add from camera or library; each photo has a caption field. Photos can be removed.
 - Notes save automatically as a draft recipe (status draft), so they show under "Notes in progress".
@@ -73,10 +74,12 @@ Opens the Edit screen with an empty recipe.
 - Ingredients: grouped, each group with a heading. Each line has a tick box. A tick means "already at hand". Ticks are kept on the device only and reset with a Clear ticks button.
 - Steps: numbered. A step with a time shows a timer chip; tap starts a timer. A step with a temperature shows it.
 - Photo gallery: all photos with captions; tap shows larger.
-- Source: chef, web link (tappable) or book, with place and date where known.
+- Source: chef, web link (tappable) or book, with place and date (eventDate) where known; the date comes after chef and place.
+- Cooked it: a "Cooked it" button adds an entry (date and a short note). Entries are listed on the page, oldest first; each can be removed. The library card does not change.
+- Share: a Share button makes a clean one-page PDF (photo, ingredients, steps, notes) to send by Messages, Mail or AirDrop.
 - Notes: free text.
 - Favourite star in the toolbar, filled when favourite.
-- Toolbar: Cook (opens Cook mode), Edit, Remove.
+- Toolbar: Cook (opens Cook mode), Share, Edit, Remove.
 - Remove asks for confirmation, then moves the file to Removed/ and sets removedAt. It is never deleted at once.
 
 ## 7. Edit screen
@@ -127,6 +130,8 @@ Opens the Edit screen with an empty recipe.
 | ingredients | array of groups | each group: title (optional), items |
 | steps | array | each: text, timerSeconds (optional), temperatureC (optional) |
 | photos | array | each: dataBase64 (JPEG), caption |
+| eventDate | date or null | optional; the date of the restaurant visit or notes (0.2) |
+| cooked | array | each: id (UUID), date, note (short text); 0.2 |
 | notes | string | free text |
 | status | string | draft or ready |
 | favourite | bool | |
@@ -172,16 +177,17 @@ Ingredient item: text (the line as typed), amount (number, optional), unit (stri
 | Timer chip | Tap to start a timer |
 | Pencil with a dot, "Notes in progress" | Recipe is a draft, not finished |
 | Temperature chip | Oven temperature |
+| "Cooked N times" | N = number of Cooked it entries |
 | Terracotta full-colour button | The main action of the screen |
 
 Each mark means one thing in the whole app.
 
 ## 15. Guide and What's new
 - How it works: one section per part (Library, Add, Live notes, Recipe page, Cook mode, Edit, Settings and sync) and "Signs in this app". Each section has at most four one-sentence lines and, in the app, one picture of the real screen in day and night with invented values. Content lives in `App/Sources/Guide.swift`.
-- What's new: every version, newest first. Version 0.1 (3 Dec 2026) lists all features.
+- What's new: every version, newest first. Version 0.2 (3 Dec 2026) lists the live notes layout, Date, Cooked it and Share; version 0.1 lists all first features.
 
-## 16. Out of scope for 0.1
-Meal plans, shopping lists, sharing with other people, unit conversion between metric and imperial, import from other apps.
+## 16. Out of scope for 0.2
+Meal plans, shopping lists, keeping the chef's version separate from the cook's own changes (next idea), unit conversion between metric and imperial, import from other apps.
 
 ## 17. Tests
 - Data tests: fractions and scaling, ingredient line parsing, time totals, file round trip, filters.

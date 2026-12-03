@@ -14,9 +14,14 @@ struct RecipeEditorView: View {
     @State private var autosave: Task<Void, Never>?
     @StateObject private var dictation = Dictation()
     @State private var spoken = ""   // notes as they were when the current stretch of speech began
+    @State private var headerOpen: Bool
+    @FocusState private var notesFocused: Bool
+    @State private var captionFor: UUID?
+    @State private var captionText = ""
 
     init(recipe: Recipe, isNew: Bool) {
         _r = State(initialValue: recipe); self.isNew = isNew
+        _headerOpen = State(initialValue: recipe.status == .draft && recipe.notes.isEmpty && recipe.title.isEmpty)
         _ingredientsText = State(initialValue: IngredientParser.editorText(recipe.ingredients))
         _stepsText = State(initialValue: StepText.editorText(recipe.steps))
     }
@@ -25,18 +30,22 @@ struct RecipeEditorView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
-                    TextField("Title", text: $r.title).font(.headline).accessibilityIdentifier("title")
-                    TextField(isNotes ? "Chef" : "From (chef, website, book)", text: $r.source.name)
-                    TextField("Place", text: $r.source.place)
+            Group {
+                if isNotes { notesPage } else {
+                    Form {
+                        Section {
+                            TextField("Title", text: $r.title).font(.headline).accessibilityIdentifier("title")
+                            TextField("From (chef, website, book)", text: $r.source.name)
+                            HStack { TextField("Place", text: $r.source.place); dateField }
+                        }
+                        recipeSections
+                        photosSection
+                        if !error.isEmpty { Section { Text(error).foregroundStyle(.red) } }
+                    }
+                    .formStyle(.grouped)
+                    .scrollContentBackground(.hidden).background(Theme.paper)
                 }
-                if isNotes { notesSection } else { recipeSections }
-                photosSection
-                if !error.isEmpty { Section { Text(error).foregroundStyle(.red) } }
             }
-            .formStyle(.grouped)
-            .scrollContentBackground(.hidden).background(Theme.paper)
             .navigationTitle(isNotes ? "Live notes" : (isNew ? "New recipe" : "Edit recipe"))
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -56,41 +65,92 @@ struct RecipeEditorView: View {
         #endif
     }
 
-    // MARK: live notes
-    var notesSection: some View {
-        Group {
-            Section("Notes") {
-                TextEditor(text: $r.notes).frame(minHeight: 220).accessibilityIdentifier("notes")
-                Text("Write fast, in any order. Claude sorts it out afterwards.").font(.footnote).foregroundStyle(Theme.soft)
+    // MARK: live notes — the notes box takes all the room; the headings fold into one line
+    var dateBinding: Binding<Date> { Binding(get: { r.eventDate ?? r.createdAt }, set: { r.eventDate = $0 }) }
+    var dateField: some View { DatePicker("Date", selection: dateBinding, displayedComponents: .date).labelsHidden().fixedSize() }
+
+    var notesPage: some View {
+        VStack(spacing: 8) {
+            headerCard
+            ZStack(alignment: .topLeading) {
+                TextEditor(text: $r.notes).focused($notesFocused).scrollContentBackground(.hidden)
+                    .padding(8).accessibilityIdentifier("notes")
+                if r.notes.isEmpty { Text("Write fast, in any order. Claude sorts it out afterwards.").foregroundStyle(Theme.soft).padding(.horizontal, 13).padding(.vertical, 16).allowsHitTesting(false) }
             }
-            Section {
-                Button { Task { await makeRecipe() } } label: {
-                    if busy { HStack { ProgressView().tint(.white); Text("Claude is writing the recipe…") } } else { Label("Make recipe", systemImage: "wand.and.stars") }
-                }.buttonStyle(MainButtonStyle()).disabled(busy).accessibilityIdentifier("make-recipe")
-                if !model.hasKey { Text("Add your Claude key in Settings first. Your notes are saved meanwhile.").font(.footnote).foregroundStyle(Theme.soft) }
-            }.listRowBackground(Color.clear)
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: 14)).padding(.horizontal)
+            if !r.photos.isEmpty { photoStrip }
+            if !error.isEmpty { Text(error).font(.footnote).foregroundStyle(.red).padding(.horizontal) }
+            Button { Task { await makeRecipe() } } label: {
+                if busy { HStack { ProgressView().tint(.white); Text("Claude is writing the recipe…") } } else { Label(model.hasKey ? "Make recipe" : "Make recipe (add your Claude key in Settings)", systemImage: "wand.and.stars") }
+            }.buttonStyle(MainButtonStyle()).disabled(busy).padding(.horizontal).accessibilityIdentifier("make-recipe")
         }
+        .padding(.top, 4).background(Theme.paper)
+        .onChange(of: notesFocused) { _, f in if f { withAnimation { headerOpen = false } } }
+        .alert("Photo", isPresented: Binding(get: { captionFor != nil }, set: { if !$0 { captionFor = nil } })) {
+            TextField("Caption", text: $captionText)
+            Button("Save") { if let id = captionFor, let i = r.photos.firstIndex(where: { $0.id == id }) { r.photos[i].caption = captionText }; captionFor = nil }
+            Button("Remove photo", role: .destructive) { if let id = captionFor { r.photos.removeAll { $0.id == id } }; captionFor = nil }
+            Button("Cancel", role: .cancel) { captionFor = nil }
+        }
+    }
+
+    var headerCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Button { withAnimation { headerOpen.toggle() } } label: {
+                HStack {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(r.title.isEmpty ? "Untitled notes" : r.title).font(.headline).foregroundStyle(Theme.ink).lineLimit(1)
+                        Text(([r.source.name, r.source.place].filter { !$0.isEmpty } + [(r.eventDate ?? r.createdAt).formatted(date: .abbreviated, time: .omitted)]).joined(separator: " · "))
+                            .font(.footnote).foregroundStyle(Theme.soft).lineLimit(1)
+                    }
+                    Spacer()
+                    Image(systemName: headerOpen ? "chevron.up" : "chevron.down").foregroundStyle(Theme.clay)
+                }.contentShape(Rectangle())
+            }.buttonStyle(.plain).accessibilityIdentifier("header-toggle")
+            if headerOpen {
+                TextField("Title", text: $r.title).textFieldStyle(.roundedBorder).accessibilityIdentifier("title")
+                TextField("Chef", text: $r.source.name).textFieldStyle(.roundedBorder)
+                HStack { TextField("Place", text: $r.source.place).textFieldStyle(.roundedBorder); dateField }
+            }
+        }
+        .padding(12).background(Theme.card, in: RoundedRectangle(cornerRadius: 14)).padding(.horizontal)
+    }
+
+    var photoStrip: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(r.photos) { p in
+                    Button { captionText = p.caption; captionFor = p.id } label: {
+                        PhotoView(photo: p, maxPixel: 200).frame(width: 52, height: 52).clipShape(RoundedRectangle(cornerRadius: 8))
+                    }.buttonStyle(.plain).accessibilityLabel(p.caption.isEmpty ? "Photo" : "Photo: \(p.caption)")
+                }
+            }.padding(.horizontal)
+        }.frame(height: 56)
     }
 
     // MARK: one-hand bar for live notes
     var noteBar: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 6) {
             if let m = dictation.message { Text(m).font(.footnote).foregroundStyle(.red) }
-            HStack(spacing: 8) {
+            HStack(spacing: 6) {
                 mark("Ingredient", "carrot", "Ingredient: ")
                 mark("Step", "list.number", "Step: ")
                 mark("Time", "clock", "Time: ")
                 mark("Temp", "thermometer.medium", "Temperature: ")
             }
-            Button { if !dictation.listening { spoken = r.notes + (r.notes.isEmpty || r.notes.hasSuffix("\n") || r.notes.hasSuffix(" ") ? "" : "\n") }; dictation.toggle() } label: {
-                Label(dictation.listening ? "Stop" : "Dictate", systemImage: dictation.listening ? "stop.fill" : "mic.fill")
-                    .font(.title3.weight(.semibold)).foregroundStyle(.white)
-                    .frame(width: 190, height: 54)
-                    .background(dictation.listening ? Theme.plum : Theme.clayFill, in: Capsule())
+            HStack(spacing: 14) {
+                PhotoSources(iconOnly: true, cameraOnly: true) { datas in r.photos += datas.map { RecipePhoto(jpeg: $0) } }
+                Button { if !dictation.listening { spoken = r.notes + (r.notes.isEmpty || r.notes.hasSuffix("\n") || r.notes.hasSuffix(" ") ? "" : "\n") }; dictation.toggle() } label: {
+                    Label(dictation.listening ? "Stop" : "Dictate", systemImage: dictation.listening ? "stop.fill" : "mic.fill")
+                        .font(.headline).foregroundStyle(.white)
+                        .frame(width: 150, height: 46)
+                        .background(dictation.listening ? Theme.plum : Theme.clayFill, in: Capsule())
+                }
+                .buttonStyle(.plain).accessibilityIdentifier("dictate")
+                PhotoSources(iconOnly: true, libraryOnly: true) { datas in r.photos += datas.map { RecipePhoto(jpeg: $0) } }
             }
-            .buttonStyle(.plain).accessibilityIdentifier("dictate")
         }
-        .padding(.horizontal).padding(.vertical, 10).background(.bar)
+        .padding(.horizontal).padding(.vertical, 6).background(.bar)
     }
 
     func mark(_ title: String, _ symbol: String, _ prefix: String) -> some View {
@@ -99,7 +159,7 @@ struct RecipeEditorView: View {
             r.notes += prefix
             spoken = r.notes; dictation.restartStretch()
         } label: {
-            VStack(spacing: 2) { Image(systemName: symbol); Text(title).font(.caption).lineLimit(1).minimumScaleFactor(0.7) }.frame(maxWidth: .infinity, minHeight: 44)
+            VStack(spacing: 1) { Image(systemName: symbol).font(.footnote); Text(title).font(.caption2).lineLimit(1).minimumScaleFactor(0.7) }.frame(maxWidth: .infinity, minHeight: 36)
         }.buttonStyle(SecondaryButtonStyle()).accessibilityIdentifier("mark-\(title)")
     }
 
