@@ -55,10 +55,17 @@ struct RemovedView: View {
 
 struct HowItWorksView: View {
     var body: some View {
-        List(Guide.howItWorks) { s in
-            Section {
-                ForEach(s.lines, id: \.self) { Text($0).foregroundStyle(Theme.ink) }
-            } header: { Label(s.title, systemImage: s.symbol).foregroundStyle(Theme.clay).font(.headline) }
+        List {
+            // 0.3.1: the first line opens the course (a practice screen in the browser).
+            Link("Course: learn it with a practice screen", destination: URL(string: "https://claude.ai/artifact/LmyXe8zX66GgszcwowqU6a")!)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(Theme.clay)
+                .accessibilityIdentifier("guide-course")
+            ForEach(Guide.howItWorks) { s in
+                Section {
+                    ForEach(s.lines, id: \.self) { Text($0).foregroundStyle(Theme.ink) }
+                } header: { Label(s.title, systemImage: s.symbol).foregroundStyle(Theme.clay).font(.headline) }
+            }
         }.navigationTitle("How it works")
     }
 }

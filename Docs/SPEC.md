@@ -192,7 +192,8 @@ Each mark means one thing in the whole app.
 
 ## 15. Guide and What's new
 - How it works: one section per part (Library, Add, Live notes, Recipe page, Cook mode, Edit, Videos, Settings and sync) and "Signs in this app". Each section has at most four one-sentence lines and, in the app, one picture of the real screen in day and night with invented values. Content lives in `App/Sources/Guide.swift`.
-- What's new: every version, newest first. Version 0.3 (3 Dec 2026) lists Videos; version 0.2 lists the live notes layout, Date, Cooked it and Share; version 0.1 lists all first features.
+- How it works (0.3.1): the first line, "Course: learn it with a practice screen" (`guide-course`), opens https://claude.ai/artifact/LmyXe8zX66GgszcwowqU6a in the browser.
+- What's new: every version, newest first. Version 0.3.1 (8 Dec 2026) lists the course line; version 0.3 (3 Dec 2026) lists Videos; version 0.2 lists the live notes layout, Date, Cooked it and Share; version 0.1 lists all first features.
 
 ## 16. Out of scope for 0.3
 Meal plans, shopping lists, keeping the chef's version separate from the cook's own changes (next idea), unit conversion between metric and imperial, import from other apps.

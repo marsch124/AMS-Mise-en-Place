@@ -122,6 +122,14 @@ enum Guide {
 
     static let whatsNew: [WhatsNewEntry] = [
         WhatsNewEntry(
+            id: "0.3.1",
+            date: "8 Dec 2026",
+            items: [
+                "New: How it works starts with a line, \u{201C}Course: learn it with a practice screen\u{201D}, that opens this app\u{2019}s course in the browser. Before: the guide began with Library. Now: tap the first line and a practice screen opens where you try every part without touching your own recipes.",
+                "Nothing else changes. Your recipes are untouched.",
+            ]
+        ),
+        WhatsNewEntry(
             id: "0.3",
             date: "3 Dec 2026",
             items: [
