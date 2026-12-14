@@ -92,6 +92,22 @@ import RecipeCore
         do { try store.restore(r); reload() } catch { lastError = "Could not restore “\(r.title)”." }
     }
     func deleteForever(_ r: Recipe) { store.deleteForever(r); removed.removeAll { $0.id == r.id } }
+    /// Picture-taking with invented recipes only (-demo): -link <url> opens a recipe link, -open <title> opens a recipe,
+    /// -cook also starts cooking at -step <n>.
+    var demoCook = false
+    var demoStep = 0
+    func demoShot() {
+        guard Self.isDemo else { return }
+        let a = CommandLine.arguments
+        func arg(_ k: String) -> String? { a.firstIndex(of: k).flatMap { a.indices.contains($0 + 1) ? a[$0 + 1] : nil } }
+        demoCook = a.contains("-cook"); demoStep = Int(arg("-step") ?? "") ?? 0
+        Task {
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            if let l = arg("-link"), let u = URL(string: l) { handle(url: u) }
+            if let t = arg("-open"), let r = recipes.first(where: { $0.title == t }) { openRecipe = r.id }
+        }
+    }
+
     /// A recipe link was opened (from Messages or the web page): read it and show it for Save.
     func handle(url: URL) {
         guard RecipeLink.payload(in: url) != nil || url.absoluteString.contains("r=") else { return }

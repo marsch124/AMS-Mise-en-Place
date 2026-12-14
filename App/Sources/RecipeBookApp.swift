@@ -8,6 +8,7 @@ struct RecipeBookApp: App {
             LibraryView()
                 .environmentObject(model)
                 .onOpenURL { model.handle(url: $0) }
+                .task { model.demoShot() }
                 .sheet(item: $model.incoming) { r in ArrivalSheet(recipe: r).environmentObject(model) }
                 .tint(Theme.tomato)
                 .background(Theme.paper)

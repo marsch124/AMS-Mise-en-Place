@@ -212,7 +212,9 @@ struct RecipeRow: View {
     var body: some View {
         let k = KindLook.of(recipe)
         HStack(spacing: 9) {
-            if let p = recipe.heroPhoto {
+            if recipe.status == .draft {
+                Badge(symbol: "pencil.line", color: Theme.plum, size: 40)
+            } else if let p = recipe.heroPhoto {
                 PhotoView(photo: p, maxPixel: 160).frame(width: 40, height: 40).clipShape(RoundedRectangle(cornerRadius: 11))
             } else { Badge(symbol: k.symbol, color: k.color, size: 40) }
             VStack(alignment: .leading, spacing: 1) {

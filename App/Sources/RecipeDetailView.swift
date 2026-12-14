@@ -46,7 +46,10 @@ struct RecipeDetailView: View {
         }
         .background(Theme.paper)
         .onChange(of: r.servings) { _, new in servings = new }
-        .onAppear { if r.unread { var x = r; x.unread = false; model.save(x) } }
+        .onAppear {
+            if r.unread { var x = r; x.unread = false; model.save(x) }
+            if model.demoCook { model.demoCook = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { cooking = true } }
+        }
         .navigationTitle(r.title)
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
@@ -61,7 +64,7 @@ struct RecipeDetailView: View {
                 ShareLink(item: RecipePDF(recipe: r), preview: SharePreview(r.title)) { Label("Share", systemImage: "square.and.arrow.up") }.accessibilityIdentifier("share")
             }
             ToolbarItem(placement: .primaryAction) { Button { editing = true } label: { Label("Edit", systemImage: "pencil") }.accessibilityIdentifier("edit") }
-            ToolbarItem(placement: .automatic) { Button(role: .destructive) { confirmRemove = true } label: { Label("Remove", systemImage: "trash") } }
+            ToolbarItem(placement: .secondaryAction) { Button(role: .destructive) { confirmRemove = true } label: { Label("Remove", systemImage: "trash") } }
         }
         .confirmationDialog("Remove this recipe?", isPresented: $confirmRemove) {
             Button("Remove", role: .destructive) { model.remove(r); dismiss() }
@@ -298,8 +301,10 @@ struct StepWords: View {
     }
 
     var attributed: AttributedString {
+        // A time or temperature never breaks across two lines ("18 min" stays together).
+        let text = self.text.replacingOccurrences(of: #"(\d) (?=(?:h|hr|hrs|hour|hours|min|mins|minute|minutes|s|sec|secs|seconds|°)\b)"#, with: "$1\u{00A0}", options: [.regularExpression, .caseInsensitive])
         var a = AttributedString(text)
-        let pattern = #"\d+(?:[.,]\d+)?\s*(?:h|hr|hrs|hour|hours|min|mins|minute|minutes|s|sec|secs|seconds)\b|\d{2,3}\s*°\s*[CF]?"#
+        let pattern = #"\d+(?:[.,]\d+)?[\s\u{00A0}]*(?:h|hr|hrs|hour|hours|min|mins|minute|minutes|s|sec|secs|seconds)\b|\d{2,3}\s*°\s*[CF]?"#
         guard let re = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive) else { return a }
         for m in re.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
             guard let r = Range(m.range, in: text), let ar = Range(r, in: a) else { continue }

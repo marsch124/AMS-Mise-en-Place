@@ -90,6 +90,7 @@ struct CookModeView: View {
                 if v.translation.width > 40, index > 0 { index -= 1 }
             }
         })
+        .onAppear { if model.demoStep > 0 { index = min(model.demoStep - 1, max(0, recipe.steps.count - 1)); model.demoStep = 0 } }
         .sheet(isPresented: $showVideos) { VideosSheet(recipe: recipe) }
         .sheet(isPresented: $showIngredients) { ingredientsSheet }
         #if os(iOS)
