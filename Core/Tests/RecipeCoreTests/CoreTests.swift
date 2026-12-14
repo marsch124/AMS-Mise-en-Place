@@ -70,7 +70,7 @@ final class CoreTests: XCTestCase {
         let old = Recipe(title: "Soup")
         try s.save(old)
         var other = try XCTUnwrap(s.loadAll().first); other.title = "Soup, better"
-        Thread.sleep(forTimeInterval: 1.2)
+        Thread.sleep(forTimeInterval: 2.2)                  // files keep whole seconds: wait over 1.5 s so "later" always shows
         try s.save(other)                                   // another device saved later
         var stale = old; stale.title = "Soup, old edit"
         try s.save(stale)                                   // an editor opened on the old copy
