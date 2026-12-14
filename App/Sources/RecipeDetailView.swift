@@ -49,6 +49,7 @@ struct RecipeDetailView: View {
         .onAppear {
             if r.unread { var x = r; x.unread = false; model.save(x) }
             if model.demoCook { model.demoCook = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { cooking = true } }
+            if AppModel.isDemo, CommandLine.arguments.contains("-showedit") { DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { editing = true } }
         }
         .navigationTitle(r.title)
         #if os(iOS)
@@ -340,8 +341,7 @@ struct StepWords: View {
         // A time or temperature never breaks across two lines ("18 min" stays together).
         let text = self.text.replacingOccurrences(of: #"(\d) (?=(?:h|hr|hrs|hour|hours|min|mins|minute|minutes|s|sec|secs|seconds|°)\b)"#, with: "$1\u{00A0}", options: [.regularExpression, .caseInsensitive])
         var a = AttributedString(text)
-        let pattern = #"\d+(?:[.,]\d+)?[\s\u{00A0}]*(?:h|hr|hrs|hour|hours|min|mins|minute|minutes|s|sec|secs|seconds)\b|\d{2,3}\s*°\s*[CF]?"#
-        guard let re = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive) else { return a }
+        guard let re = TimeTemp.highlightRegex else { return a }
         for m in re.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
             guard let r = Range(m.range, in: text), let ar = Range(r, in: a) else { continue }
             let piece = String(text[r])

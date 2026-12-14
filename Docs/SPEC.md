@@ -1,4 +1,4 @@
-# AMS Mise en Place — Specification, version 0.5
+# AMS Mise en Place — Specification, version 0.5.1
 
 Platforms: iPhone, iPad, Mac (SwiftUI). Data in iCloud Drive. Version shown in Settings.
 
@@ -220,13 +220,16 @@ Ingredient item: text (the line as typed), amount (number, optional), unit (stri
 | Purple NOTES | Notes in progress |
 | Kind colour on a tile or cover | The recipe's kind (see Look) |
 | Full-colour button | The main action of the screen |
+| Dark circle with a number (How it works only) | Points to the line with the same number |
 
 Each mark means one thing in the whole app.
 
 ## 15. Guide and What's new
-- How it works: one section per part (Library, Add, Live notes, Recipe page, Cook mode, Edit, Videos, Settings and sync) and "Signs in this app". Each section has at most four one-sentence lines and, in the app, one picture of the real screen in day and night with invented values. Content lives in `App/Sources/Guide.swift`.
+- How it works: one section per part and "Signs in this app". Each section has a few one-sentence lines. Content lives in `App/Sources/Guide.swift`.
+- Pictures (0.5.1): sections front, sent, recipe-page, cook-mode, add, edit, settings-sync show the asset `guide-<id>` (JPEG 603×1311, a light and a dark version; the phone's setting picks one), at most 300 pt high, rounded 12 pt, a "Bigger" capsule at the bottom right; a tap (`guide-picture-<id>`) opens a sheet with the picture at full width, Done (`guide-picture-done`, Escape on the Mac). Signs in this app has no picture. Pictures are made on the simulator with the -demo switches (-open, -cook -step 2, -link, and since 0.5.1 -showadd, -showsettings, -showedit), status bar 9:41.
+- Numbered circles (0.5.1): front (4), recipe-page (4), cook-mode (3) have dark ink circles (#2C1D16, white number, white ring) drawn into the picture; the first `marked` lines of the section get the same numbers in 20-pt dark circles. Front: 1 From …, 2 Kinds, 3 Cook again, 4 Search. Recipe page: 1 head, 2 tip, 3 servings − / +, 4 Shopping list. Cooking: 1 the step words, 2 the yellow time, 3 You need now.
 - How it works (0.3.1): the first line, "Course: learn it with a practice screen" (`guide-course`), opens https://claude.ai/artifact/LmyXe8zX66GgszcwowqU6a in the browser.
-- What's new: every version, newest first. Version 0.5 (14 Dec 2026) lists the photo from the sender, Say thanks, the shopping list and the web page changes; version 0.4 (14 Dec 2026) lists the new look, the front page, kinds and recipes sent by link; version 0.3.1 (8 Dec 2026) lists the course line; version 0.3 (3 Dec 2026) lists Videos; version 0.2 lists the live notes layout, Date, Cooked it and Share; version 0.1 lists all first features.
+- What's new: every version, newest first. Version 0.5.1 (14 Dec 2026) lists the guide pictures and the yellow-time fix; version 0.5 (14 Dec 2026) lists the photo from the sender, Say thanks, the shopping list and the web page changes; version 0.4 (14 Dec 2026) lists the new look, the front page, kinds and recipes sent by link; version 0.3.1 (8 Dec 2026) lists the course line; version 0.3 (3 Dec 2026) lists Videos; version 0.2 lists the live notes layout, Date, Cooked it and Share; version 0.1 lists all first features.
 
 ## 16. Out of scope for 0.5
 More than one photo by link; videos by link; a shopping list across several recipes.
@@ -238,5 +241,5 @@ Photos sent with a recipe link (built in 0.5).
 Meal plans, shopping lists, keeping the chef's version separate from the cook's own changes (next idea), unit conversion between metric and imperial, import from other apps.
 
 ## 17. Tests
-- Data tests: photo and "to" travel by link and only a JPEG is kept (0.5); recipe link round trip and a fixed payload made by the web page's method, kind guessing, shared recipes arrive unread; fractions and scaling, ingredient line parsing, time totals, file round trip, filters.
+- Data tests: the step highlight pattern is valid and finds times (0.5.1); photo and "to" travel by link and only a JPEG is kept (0.5); recipe link round trip and a fixed payload made by the web page's method, kind guessing, shared recipes arrive unread; fractions and scaling, ingredient line parsing, time totals, file round trip, filters.
 - One screen test per new screen, finding things by identifier.

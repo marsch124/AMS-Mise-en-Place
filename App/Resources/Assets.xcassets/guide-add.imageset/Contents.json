@@ -1,0 +1,22 @@
+{
+  "images": [
+    {
+      "filename": "guide-add-light.jpg",
+      "idiom": "universal"
+    },
+    {
+      "filename": "guide-add-dark.jpg",
+      "idiom": "universal",
+      "appearances": [
+        {
+          "appearance": "luminosity",
+          "value": "dark"
+        }
+      ]
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}

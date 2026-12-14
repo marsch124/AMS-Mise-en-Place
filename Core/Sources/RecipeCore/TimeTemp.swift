@@ -3,6 +3,12 @@ import Foundation
 // Finds the time and the temperature inside a step's words, so a step gets a timer chip and a °C chip by itself.
 
 public enum TimeTemp {
+    /// Times and temperatures to pick out in a step's words (yellow, tappable). 0.5.1: ICU needs \x{00A0}, not \u{00A0} —
+    /// the wrong form made the pattern invalid and no time was yellow or tappable in 0.4–0.5.
+    public static let highlightRegex = try? NSRegularExpression(
+        pattern: #"\d+(?:[.,]\d+)?[\s\x{00A0}]*(?:h|hr|hrs|hour|hours|min|mins|minute|minutes|s|sec|secs|seconds)\b|\d{2,3}\s*°\s*[CF]?"#,
+        options: .caseInsensitive)
+
     /// "bake 20 min" → 1200, "simmer 1 h 30 min" → 5400, "rest for 2 hours" → 7200, nil when no time.
     public static func seconds(in text: String) -> Int? {
         let t = text.lowercased()

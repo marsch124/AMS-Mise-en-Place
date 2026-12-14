@@ -1,0 +1,22 @@
+{
+  "images": [
+    {
+      "filename": "guide-settings-sync-light.jpg",
+      "idiom": "universal"
+    },
+    {
+      "filename": "guide-settings-sync-dark.jpg",
+      "idiom": "universal",
+      "appearances": [
+        {
+          "appearance": "luminosity",
+          "value": "dark"
+        }
+      ]
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}

@@ -60,6 +60,11 @@ struct LibraryView: View {
             }
             .sheet(isPresented: $showAdd) { AddView { r in showAdd = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { editing = r } } }
             .sheet(isPresented: $showSettings) { SettingsView() }
+            .onAppear {   // picture-taking only (-demo): -showadd / -showsettings open those sheets
+                guard AppModel.isDemo else { return }
+                let a = CommandLine.arguments
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { showAdd = a.contains("-showadd"); showSettings = a.contains("-showsettings") }
+            }
             .sheet(item: $editing) { r in RecipeEditorView(recipe: r, isNew: true) }
             .alert("Something went wrong", isPresented: Binding(get: { model.lastError != nil }, set: { if !$0 { model.lastError = nil } })) {
                 Button("OK") { model.lastError = nil }

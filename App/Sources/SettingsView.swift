@@ -77,6 +77,7 @@ struct RemovedView: View {
 }
 
 struct HowItWorksView: View {
+    @State private var big: GuidePicture?
     var body: some View {
         List {
             // 0.3.1: the first line opens the course (a practice screen in the browser).
@@ -86,12 +87,50 @@ struct HowItWorksView: View {
                 .accessibilityIdentifier("guide-course")
             ForEach(Guide.howItWorks) { s in
                 Section {
-                    ForEach(s.lines, id: \.self) { Text($0).foregroundStyle(Theme.ink) }
+                    if let p = s.picture {
+                        // 0.5.1: one picture of the real screen (day or night follows the phone); a tap shows it bigger.
+                        Button { big = GuidePicture(name: p, title: s.title) } label: {
+                            Image(p).resizable().scaledToFit().frame(maxHeight: 300)
+                                .clipShape(RoundedRectangle(cornerRadius: 12))
+                                .overlay(alignment: .bottomTrailing) {
+                                    Label("Bigger", systemImage: "arrow.up.left.and.arrow.down.right").font(.caption2.bold())
+                                        .padding(.horizontal, 7).padding(.vertical, 4).background(.ultraThinMaterial, in: Capsule()).padding(6)
+                                }
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.plain).accessibilityLabel("Picture of \(s.title), tap for bigger").accessibilityIdentifier("guide-picture-\(s.id)")
+                    }
+                    ForEach(Array(s.lines.enumerated()), id: \.offset) { i, line in
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            if i < s.marked {
+                                Text("\(i + 1)").font(.caption.bold()).foregroundStyle(.white).frame(width: 20, height: 20)
+                                    .background(Theme.ink, in: Circle()).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 5 }
+                            }
+                            Text(line).foregroundStyle(Theme.ink)
+                        }
+                    }
                 } header: { Label(s.title, systemImage: s.symbol).foregroundStyle(Theme.clay).font(.headline) }
             }
-        }.navigationTitle("How it works")
+        }
+        .navigationTitle("How it works")
+        .sheet(item: $big) { p in
+            NavigationStack {
+                ScrollView { Image(p.name).resizable().scaledToFit().clipShape(RoundedRectangle(cornerRadius: 14)).padding(12) }
+                    .background(Theme.paper)
+                    .navigationTitle(p.title)
+                    #if os(iOS)
+                    .navigationBarTitleDisplayMode(.inline)
+                    #endif
+                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { big = nil }.keyboardShortcut(.cancelAction).accessibilityIdentifier("guide-picture-done") } }
+            }
+            #if os(macOS)
+            .frame(minWidth: 420, minHeight: 700)
+            #endif
+        }
     }
 }
+
+struct GuidePicture: Identifiable { let name: String; let title: String; var id: String { name } }
 
 struct WhatsNewView: View {
     var body: some View {

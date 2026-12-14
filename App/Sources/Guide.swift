@@ -5,6 +5,10 @@ struct GuideSection: Identifiable {
     let title: String
     let symbol: String
     let lines: [String]
+    /// 0.5.1: how many of the first lines match a numbered circle in the picture (0 = a plain picture).
+    var marked = 0
+    /// The picture in the asset catalogue (day and night): guide-<id>, when there is one.
+    var picture: String? { Guide.pictured.contains(id) ? "guide-\(id)" : nil }
 }
 
 struct WhatsNewEntry: Identifiable {
@@ -14,13 +18,14 @@ struct WhatsNewEntry: Identifiable {
 }
 
 enum Guide {
+    static let pictured: Set<String> = ["front", "sent", "recipe-page", "cook-mode", "add", "edit", "settings-sync"]
     static let howItWorks: [GuideSection] = [
         GuideSection(id: "front", title: "Front page", symbol: "house.fill", lines: [
             "Recipes someone sent you sit on top, newest first; NEW means you have not opened it yet.",
             "Tap a kind (Soup, Pasta, Fish…) to see only those; the number is how many you have.",
             "Cook again shows what you cooked most recently, All recipes lists everything A to Z.",
             "Search finds a title, an ingredient, a chef or a word in the notes."
-        ]),
+        ], marked: 4),
         GuideSection(id: "sent", title: "Recipes sent to you", symbol: "heart.fill", lines: [
             "In Settings, write your name and theirs, then tap Send the recipe page.",
             "They open the page in their browser, write the recipe and tap Send — no app needed.",
@@ -34,13 +39,13 @@ enum Guide {
             "Change the servings with − and + and every amount changes with them.",
             "Tick what you have; Shopping list sends the rest to Messages, Reminders or Notes.",
             "Tap Start 18 min under a step to start a timer."
-        ]),
+        ], marked: 4),
         GuideSection(id: "cook-mode", title: "Cooking", symbol: "flame.fill", lines: [
             "Start cooking shows one step at a time in big words; swipe or use Back and Next.",
             "Tap the yellow time inside the words to start its timer; it shows at the top.",
             "You need now lists the ingredients this step uses; the green carrot shows them all.",
             "The screen stays on while you cook."
-        ]),
+        ], marked: 3),
         GuideSection(id: "add", title: "Add", symbol: "plus.circle.fill", lines: [
             "From a web link reads a recipe page, or a recipe link someone sent you.",
             "From a photo or scan reads a cookbook page or a handwritten card.",
@@ -67,11 +72,23 @@ enum Guide {
             "Rose Say thanks button: a message back to whoever sent the recipe.",
             "Purple NOTES: notes in progress, not a finished recipe.",
             "Coloured tile and cover: the recipe's kind — Soup red, Pasta yellow, Fish blue, Meat orange, Greens green, Baking brown, Sweet purple, Morning olive.",
-            "Full-colour button: the main thing to do on that screen."
+            "Full-colour button: the main thing to do on that screen.",
+            "Dark circle with a number (here in How it works): points to the line with the same number."
         ])
     ]
 
     static let whatsNew: [WhatsNewEntry] = [
+        WhatsNewEntry(
+            id: "0.5.1",
+            date: "14 Dec 2026",
+            items: [
+                "New: pictures in How it works. Before: each part was only words. Now: 7 of the 8 parts show a picture of the real screen with invented recipes, by day or by night as your phone is set; tap a picture to see it bigger.",
+                "New: the busy pictures (Front page, Recipe page, Cooking) have numbered circles that match numbered lines under them.",
+                "Fixed: times in the steps were not yellow and could not be tapped since 0.4. Now: \u{201C}18 min\u{201D} in a step is yellow again, and in cooking a tap on it starts its timer, as the screen says.",
+                "Changed: Signs in this app explains the numbered circles.",
+                "Your recipes are untouched."
+            ]
+        ),
         WhatsNewEntry(
             id: "0.5",
             date: "14 Dec 2026",

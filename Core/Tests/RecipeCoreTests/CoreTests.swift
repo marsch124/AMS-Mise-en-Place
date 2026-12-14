@@ -177,4 +177,10 @@ final class AutosaveCopyTests: XCTestCase {
         let png = try RecipeLink.decode(RecipeLink.encode(SharedRecipe(title: "Soup", photo: Data([0x89, 0x50, 0x4E, 0x47]))))
         XCTAssertNil(png.photo); XCTAssertTrue(png.recipe().photos.isEmpty)
     }
+    // 0.5.1: the step highlight pattern is valid and finds a time joined by a no-break space, and an oven temperature.
+    func testStepHighlightFindsTimes() throws {
+        let re = try XCTUnwrap(TimeTemp.highlightRegex)
+        let t = "Fry the garlic for 1\u{00A0}min, then bake at 200 °C for 18 min."
+        XCTAssertEqual(re.matches(in: t, range: NSRange(t.startIndex..., in: t)).count, 3)
+    }
 }
