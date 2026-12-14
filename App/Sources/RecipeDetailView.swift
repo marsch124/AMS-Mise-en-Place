@@ -173,10 +173,30 @@ struct RecipeDetailView: View {
                     }
                 }
             }.card()
-            if !ticked.isEmpty {
-                Button("Clear ticks") { ticked = [] }.font(.footnote.bold()).foregroundStyle(Theme.basil).buttonStyle(.plain)
+            HStack(spacing: 8) {
+                let left = shoppingItems
+                if !left.isEmpty {
+                    ShareLink(item: shoppingText(left), preview: SharePreview("Shopping for \(r.title)")) {
+                        Label("Shopping list · \(left.count)", systemImage: "cart.fill")
+                    }
+                    .buttonStyle(SecondaryButtonStyle(color: Theme.basil)).accessibilityIdentifier("shopping")
+                }
+                if !ticked.isEmpty {
+                    Button("Clear ticks") { ticked = [] }.font(.footnote.bold()).foregroundStyle(Theme.basil).buttonStyle(.plain)
+                }
+                Spacer(minLength: 0)
             }
+            Text(shoppingItems.isEmpty ? "You have everything ticked." : "Tick what you have at home; Shopping list sends the rest to Messages, Reminders or Notes.")
+                .font(.footnote).foregroundStyle(Theme.soft).fixedSize(horizontal: false, vertical: true)
         }
+    }
+
+    /// 0.5: the ingredients not ticked, in today's amounts.
+    var shoppingItems: [String] {
+        r.allIngredients.filter { !ticked.contains($0.id) }.map { IngredientParser.line($0, from: r.servings, to: servings).trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+    }
+    func shoppingText(_ items: [String]) -> String {
+        "Shopping for \(r.title) (for \(servings)):\n" + items.map { "- " + $0 }.joined(separator: "\n")
     }
 
     func ingredientRow(_ i: Ingredient) -> some View {
@@ -246,7 +266,23 @@ struct RecipeDetailView: View {
             }
             Button { cookedDate = Date(); cookedNote = ""; addingCooked = true } label: { Label("Cooked it", systemImage: "checkmark.circle.fill") }
                 .buttonStyle(SecondaryButtonStyle(color: Theme.plum)).accessibilityIdentifier("cookedit")
+            if isShared, let last = r.cooked.max(by: { $0.date < $1.date }) {
+                ShareLink(item: thanksText(last), preview: SharePreview("Thanks to \(senderName)")) {
+                    Label("Say thanks to \(senderName)", systemImage: "heart.fill")
+                }
+                .buttonStyle(MainButtonStyle(color: Theme.rose)).accessibilityIdentifier("thanks")
+                Text("Sends \(senderName) a short message that you cooked it.").font(.footnote).foregroundStyle(Theme.soft)
+            }
         }
+    }
+
+    /// 0.5: "Cooked it — thanks!" back to the person who sent the recipe.
+    func thanksText(_ e: CookedEntry) -> String {
+        let when = Calendar.current.isDateInToday(e.date) ? "today" : Calendar.current.isDateInYesterday(e.date) ? "yesterday" : "on " + e.date.formatted(.dateTime.day().month(.wide))
+        let name = r.source.name.isEmpty ? "" : ", \(r.source.name)"
+        var t = "I cooked your \(r.title) \(when). Thank you\(name)!"
+        if !e.note.isEmpty { t += "\n\(e.note)" }
+        return t
     }
 
     var cookedSheet: some View {

@@ -24,14 +24,16 @@ enum Guide {
         GuideSection(id: "sent", title: "Recipes sent to you", symbol: "heart.fill", lines: [
             "In Settings, write your name and theirs, then tap Send the recipe page.",
             "They open the page in their browser, write the recipe and tap Send — no app needed.",
-            "It arrives in Messages; tap it, then Open in Mise en Place.",
-            "Check it, pick its kind, and tap Save; Cancel lets it go."
+            "They can add one photo of the dish; it becomes the recipe's cover.",
+            "It arrives in Messages; tap it, then Open in Mise en Place, then Save.",
+            "Once you have cooked it, Say thanks sends them a short message."
         ]),
         GuideSection(id: "recipe-page", title: "Recipe page", symbol: "book.fill", lines: [
             "The coloured head shows the dish; the tiles show prep, cook, oven and servings.",
             "Their tip sits in a rose card with a quote mark.",
             "Change the servings with − and + and every amount changes with them.",
-            "Tap an ingredient to tick it; tap Start 18 min under a step to start a timer."
+            "Tick what you have; Shopping list sends the rest to Messages, Reminders or Notes.",
+            "Tap Start 18 min under a step to start a timer."
         ]),
         GuideSection(id: "cook-mode", title: "Cooking", symbol: "flame.fill", lines: [
             "Start cooking shows one step at a time in big words; swipe or use Back and Next.",
@@ -61,7 +63,8 @@ enum Guide {
             "Heart (rose): a recipe someone sent you; NEW: you have not opened it yet.",
             "Star (yellow): a favourite.",
             "Yellow time or a yellow Start chip: tap to start a timer.",
-            "Green circle with a tick: you have this ingredient ready.",
+            "Green circle with a tick: you have this ingredient; it stays off the shopping list.",
+            "Rose Say thanks button: a message back to whoever sent the recipe.",
             "Purple NOTES: notes in progress, not a finished recipe.",
             "Coloured tile and cover: the recipe's kind — Soup red, Pasta yellow, Fish blue, Meat orange, Greens green, Baking brown, Sweet purple, Morning olive.",
             "Full-colour button: the main thing to do on that screen."
@@ -69,6 +72,20 @@ enum Guide {
     ]
 
     static let whatsNew: [WhatsNewEntry] = [
+        WhatsNewEntry(
+            id: "0.5",
+            date: "14 Dec 2026",
+            items: [
+                "New: a photo with a recipe. Before: a recipe sent from the web page had no picture. Now: the page has Photo of the dish; the photo travels inside the link, shows on the page, and in the app it becomes the recipe's cover.",
+                "New: Say thanks. On a recipe someone sent you, after Cooked it, a rose button \u{201C}Say thanks to Anna\u{201D} writes \u{201C}I cooked your … today. Thank you, Anna!\u{201D} (with your note) and opens Messages.",
+                "New: Shopping list under the ingredients. Tick what you have at home; Shopping list · 5 sends the 5 you still need, in the amounts for your servings, to Messages, Reminders or Notes.",
+                "Changed on the web page: the banner now shows the Mise en Place logo and says \u{201C}A recipe from Anna to Martin\u{201D} (was \u{201C}A recipe for Martin\u{201D}).",
+                "Changed on the web page: the Send button is green (was pink).",
+                "Removed from the web page: the Oven field, the Kind chips (8) and the word \u{201C}Sent?\u{201D} above Copy the link. You still pick a kind in the app when the recipe arrives.",
+                "Changed: How it works tells about the photo, Say thanks and the shopping list; Signs in this app has the Say thanks button.",
+                "Your recipes are untouched."
+            ]
+        ),
         WhatsNewEntry(
             id: "0.4",
             date: "14 Dec 2026",

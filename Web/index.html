@@ -30,8 +30,6 @@ body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.35 var(--sans
 .wrap{max-width:560px;margin:0 auto;padding:10px 10px 0;padding-top:max(10px, env(safe-area-inset-top))}
 .stack{display:flex;flex-direction:column;gap:8px}
 .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
-@media (min-width:500px){ .row.three{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr)} }
-@media (max-width:499px){ .row.three .oven{grid-column:1 / -1} }
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 11px}
 .field{display:flex;gap:10px;align-items:flex-start;transition:border-color .15s}
 .field:focus-within{border-color:var(--c)}
@@ -67,13 +65,20 @@ input[type=number]{-moz-appearance:textfield}
 
 .hero{position:relative;overflow:hidden;border-radius:14px;padding:13px 15px 14px;color:#fff;background:linear-gradient(135deg,#D42E66,#E8552F)}
 .hero h1{font:700 26px/1.12 var(--serif);margin:0;position:relative;letter-spacing:-.01em}
+.brand{display:flex;align-items:center;gap:7px;position:relative;margin-bottom:9px;font:800 10.5px/1.2 var(--sans);letter-spacing:.07em;text-transform:uppercase}
+.brand img{width:30px;height:30px;border-radius:8px;box-shadow:0 0 0 1.5px rgba(255,255,255,.85)}
+.dishphoto{display:block;width:100%;max-height:320px;object-fit:cover;border-radius:14px}
+.photo-row{display:flex;gap:10px;align-items:center;margin-top:4px}
+.photo-row img{width:64px;height:64px;object-fit:cover;border-radius:9px}
+.pbtn{border:0;border-radius:9px;padding:8px 11px;background:rgba(232,160,19,.16);color:var(--time);font:700 14px/1.2 var(--sans);cursor:pointer}
+.pbtn.quiet{background:none;color:var(--soft);text-decoration:underline;text-underline-offset:3px;padding:8px 4px}
 .hero p{margin:5px 0 0;font-size:13.5px;opacity:.93;position:relative}
 .hero .big{position:absolute;right:-14px;top:-10px;width:118px;height:118px;fill:#fff;opacity:.17}
 .pill{display:inline-flex;align-items:center;gap:4px;background:#fff;color:var(--hc,#EE6B1C);border-radius:999px;padding:3px 9px 3px 7px;font:800 10.5px/1.2 var(--sans);letter-spacing:.07em;text-transform:uppercase;margin-bottom:8px;position:relative}
 .pill svg{width:11px;height:11px;fill:currentColor}
 
 .bar{position:sticky;bottom:0;z-index:5;padding:14px 0 max(10px, env(safe-area-inset-bottom));background:linear-gradient(to bottom, rgba(0,0,0,0), var(--paper) 14px)}
-.main{display:flex;width:100%;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;padding:13px 14px;background:var(--rose);color:#fff;font:700 17px/1.2 var(--sans);text-decoration:none;cursor:pointer;box-shadow:0 2px 8px rgba(212,46,102,.28)}
+.main{display:flex;width:100%;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;padding:13px 14px;background:var(--basil);color:#fff;font:700 17px/1.2 var(--sans);text-decoration:none;cursor:pointer;box-shadow:0 2px 8px rgba(60,141,64,.30)}
 .main.tomato{background:var(--tomato);box-shadow:0 2px 8px rgba(216,67,42,.28)}
 .main svg{width:20px;height:20px}
 .main:active{filter:brightness(.94)}
@@ -178,9 +183,11 @@ async function decodeRecipe(payload) {
     copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
     check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
     open: '<path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/>',
+    camera: '<path d="M4 8h3l2-2.5h6L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/>',
     hint: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'
   };
   const HEART = '<path d="M12 21s-8.5-5.2-8.5-11.6A4.9 4.9 0 0 1 12 6.6a4.9 4.9 0 0 1 8.5 2.8C20.5 15.8 12 21 12 21z"/>';
+  const BRAND = '<div class="brand"><img src="logo.png" alt="" width="30" height="30"><span>Mise en Place</span></div>';
   const svg = (name, cls) => '<svg viewBox="0 0 24 24" class="' + (cls || 'ico') + '" aria-hidden="true">' + ICON[name] + '</svg>';
   const app = document.getElementById('app');
   const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
@@ -217,15 +224,20 @@ async function decodeRecipe(payload) {
     document.title = dish;
 
     const stack = el('<div class="stack"></div>');
-    const hero = el('<header class="hero"><svg class="big" viewBox="0 0 24 24" aria-hidden="true">' + HEART + '</svg>' +
+    const hero = el('<header class="hero"><svg class="big" viewBox="0 0 24 24" aria-hidden="true">' + HEART + '</svg>' + BRAND +
       (from ? '<span class="pill"><svg viewBox="0 0 24 24" aria-hidden="true">' + HEART + '</svg><span></span></span><br>' : '') +
       '<h1></h1>' + (kind ? '<p></p>' : '') + '</header>');
     hero.style.background = 'linear-gradient(135deg,' + colour + ',' + shade(colour, .78) + ')';
     hero.style.setProperty('--hc', shade(colour, .85));
-    if (from) hero.querySelector('.pill span').textContent = 'From ' + from;
+    const toName = str(r.w);
+    if (from) hero.querySelector('.pill span').textContent = 'From ' + from + (toName ? ' to ' + toName : '');
     hero.querySelector('h1').textContent = dish;
     if (kind) hero.querySelector('p').textContent = kind[1];
     stack.appendChild(hero);
+    if (typeof r.ph === 'string' && /^[A-Za-z0-9+/=]+$/.test(r.ph) && r.ph.length < 300000) {
+      const img = el('<img class="dishphoto" alt="">'); img.src = 'data:image/jpeg;base64,' + r.ph; img.alt = dish;
+      stack.appendChild(img);
+    }
 
     const open = el('<a class="main tomato">' + svg('open') + '<span>Open in Mise en Place</span></a>');
     open.href = 'amsmiseenplace://import#r=' + payload;
@@ -233,9 +245,8 @@ async function decodeRecipe(payload) {
     stack.appendChild(el('<p class="under">No app? You can cook from this page.</p>'));
 
     const facts = [];
-    const c = posInt(r.c), o = posInt(r.o), s = posInt(r.s);
+    const c = posInt(r.c), s = posInt(r.s);
     if (c) facts.push(['--saffron', 'clock', c + ' min', 'Takes']);
-    if (o) facts.push(['--paprika', 'flame', o + ' °C', 'Oven']);
     if (s) facts.push(['--blue', 'people', String(s), 'Serves']);
     if (facts.length) {
       const f = el('<div class="facts"></div>');
@@ -301,10 +312,11 @@ async function decodeRecipe(payload) {
     const DRAFT = 'mep.draft.v1', NAME = 'mep.name';
 
     const stack = el('<div class="stack"></div>');
-    const hero = el('<header class="hero"><svg class="big" viewBox="0 0 24 24" aria-hidden="true">' + HEART + '</svg><h1></h1><p>Write it down, then send it in Messages.</p></header>');
-    hero.querySelector('h1').textContent = to ? 'A recipe for ' + to : 'A recipe for you';
+    const hero = el('<header class="hero"><svg class="big" viewBox="0 0 24 24" aria-hidden="true">' + HEART + '</svg>' + BRAND + '<h1></h1><p>Write it down, then send it in Messages.</p></header>');
+    const heading = (from) => from && to ? 'A recipe from ' + from + ' to ' + to : to ? 'A recipe for ' + to : from ? 'A recipe from ' + from : 'A recipe for you';
+    const setHeading = (from) => { const h = heading(from); hero.querySelector('h1').textContent = h; document.title = h; };
+    setHeading(fromParam);
     stack.appendChild(hero);
-    if (to) document.title = 'A recipe for ' + to;
 
     const canEncode = typeof CompressionStream !== 'undefined';
     if (!canEncode) tooOldInto(stack);
@@ -320,36 +332,30 @@ async function decodeRecipe(payload) {
     }
     stack.appendChild(field('dish', 'var(--tomato)', 'dish', 'Dish', '<input id="dish" placeholder="Lemon chicken with rice" maxlength="120" autocapitalize="sentences">'));
 
-    const row = el('<div class="row three"></div>');
+    const row = el('<div class="row"></div>');
     const forF = el('<div class="card field" style="--c:var(--blue)"><div class="badge">' + svg('people') + '</div><div class="body"><span class="lab">For</span>' +
       '<div class="stepper"><button type="button" id="minus" aria-label="One person fewer">−</button><output id="serves" aria-live="polite"></output><button type="button" id="plus" aria-label="One person more">+</button></div></div></div>');
     row.appendChild(forF);
     row.appendChild(field('takes', 'var(--saffron)', 'clock', 'Takes', '<div class="unit"><input id="takes" type="number" inputmode="numeric" min="1" max="2000" placeholder="45"><span>min</span></div>'));
-    const ovenF = field('oven', 'var(--paprika)', 'flame', 'Oven <small>· optional</small>', '<div class="unit"><input id="oven" type="number" inputmode="numeric" min="1" max="350" placeholder="200"><span>°C</span></div>');
-    ovenF.classList.add('oven');
-    row.appendChild(ovenF);
     stack.appendChild(row);
 
-    const kindF = el('<div class="card field" style="--c:var(--kindc)"><div class="badge">' + svg('kind') + '</div><div class="body"><span class="lab">Kind <small>· optional</small></span><div class="chips" role="group" aria-label="Kind"></div></div></div>');
-    KINDS.forEach(([v, name, col]) => {
-      const b = el('<button type="button" class="chip" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true">' + ICON.check + '</svg><span></span></button>');
-      b.dataset.k = v; b.lastChild.textContent = name;
-      b.style.setProperty('--k', col); b.style.setProperty('--tint', col + '1F'); b.style.setProperty('--tintd', col + 'B3');
-      kindF.querySelector('.chips').appendChild(b);
-    });
-    stack.appendChild(kindF);
 
     stack.appendChild(field('ing', 'var(--basil)', 'leaf', 'Ingredients — one on each line', '<textarea id="ing" rows="1" placeholder="400 g chicken thighs"></textarea>'));
     stack.appendChild(field('steps', 'var(--tomato)', 'steps', 'Steps — one on each line', '<textarea id="steps" rows="1" placeholder="Brown the chicken, 5 min each side."></textarea>',
       '<div class="help"><svg viewBox="0 0 24 24">' + ICON.clock + '</svg>Write times like 18 min — they become timers.</div>'));
     stack.appendChild(field('tip', 'var(--rose)', 'quote', 'Your tip <small>· optional</small>', '<textarea id="tip" rows="1" placeholder="Don’t lift the lid while the rice cooks."></textarea>'));
 
+    const photoF = el('<div class="card field" style="--c:var(--saffron)" id="f-photo"><div class="badge">' + svg('camera') + '</div><div class="body"><span class="lab">Photo of the dish <small>· optional</small></span>' +
+      '<div class="photo-row"><img id="thumb" alt="Your photo" hidden><button type="button" class="pbtn" id="pick">Add a photo</button><button type="button" class="pbtn quiet" id="unpick" hidden>Remove</button></div>' +
+      '<input type="file" id="file" accept="image/*" hidden><div class="err" role="alert"></div></div></div>');
+    stack.appendChild(photoF);
+
     const clear = el('<button type="button" class="textbtn">Start a new recipe</button>');
     stack.appendChild(clear);
     app.appendChild(stack);
 
     const bar = el('<div class="bar"><button type="button" class="main" id="send">' + svg('bubble') + '<span></span></button>' +
-      '<div class="card copycard" id="copycard" hidden><div><p class="note" id="copynote" hidden></p><p>Sent? If Messages did not open:</p></div>' +
+      '<div class="card copycard" id="copycard" hidden><div><p class="note" id="copynote" hidden></p><p>If Messages did not open:</p></div>' +
       '<button type="button" class="copybtn" id="copy">' + svg('copy', '') + '<span>Copy the link</span></button></div>' +
       '<input class="linkbox" id="linkbox" readonly hidden aria-label="The recipe link"></div>');
     bar.querySelector('#send span').textContent = to ? 'Send to ' + to : 'Send';
@@ -357,8 +363,8 @@ async function decodeRecipe(payload) {
     if (!canEncode) bar.querySelector('#send').disabled = true;
 
     const $ = (id) => document.getElementById(id);
-    const inputs = ['dish', 'takes', 'oven', 'ing', 'steps', 'tip'].map($);
-    let serves = 2, kind = '';
+    const inputs = ['dish', 'takes', 'ing', 'steps', 'tip'].map($);
+    let serves = 2, photo = '';
 
     // restore
     try {
@@ -366,7 +372,7 @@ async function decodeRecipe(payload) {
       if (d && typeof d === 'object') {
         inputs.forEach(i => { if (typeof d[i.id] === 'string') i.value = d[i.id]; });
         if (posInt(d.serves)) serves = Math.min(99, posInt(d.serves));
-        if (KINDS.some(k => k[0] === d.kind)) kind = d.kind;
+        if (typeof d.photo === 'string' && /^[A-Za-z0-9+/=]+$/.test(d.photo)) photo = d.photo;
       }
     } catch (e) {}
     if (nameF) $('name').value = store.get(NAME) || '';
@@ -374,7 +380,9 @@ async function decodeRecipe(payload) {
     const grow = (t) => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; };
     const paint = () => {
       $('serves').textContent = serves + (serves === 1 ? ' person' : ' people');
-      kindF.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === kind)));
+      $('thumb').hidden = !photo; $('unpick').hidden = !photo;
+      if (photo) $('thumb').src = 'data:image/jpeg;base64,' + photo; else $('thumb').removeAttribute('src');
+      $('pick').textContent = photo ? 'Change' : 'Add a photo';
     };
     const fromName = () => fromParam || (nameF ? $('name').value.trim().slice(0, 40) : '');
     const recipe = () => {
@@ -383,11 +391,11 @@ async function decodeRecipe(payload) {
       const f = fromName(); if (f) o.f = f;
       o.s = serves;
       const c = posInt($('takes').value); if (c) o.c = c;
-      const ov = posInt($('oven').value); if (ov) o.o = ov;
-      if (kind) o.k = kind;
       const i = lines($('ing').value); if (i.length) o.i = i;
       const st = lines($('steps').value); if (st.length) o.st = st;
       const n = $('tip').value.trim(); if (n) o.n = n;
+      if (to) o.w = to;
+      if (photo) o.ph = photo;
       return o;
     };
     // keep a ready link, so the share sheet opens straight from the tap
@@ -399,10 +407,11 @@ async function decodeRecipe(payload) {
     };
     let timer = 0;
     const changed = () => {
-      const d = { serves, kind };
+      const d = { serves, photo };
       inputs.forEach(i => d[i.id] = i.value);
-      store.set(DRAFT, JSON.stringify(d));
-      if (nameF) store.set(NAME, $('name').value.trim());
+      try { localStorage.setItem(DRAFT, JSON.stringify(d)); }
+      catch (e) { d.photo = ''; store.set(DRAFT, JSON.stringify(d)); }   // no room for the photo: keep the words
+      if (nameF) { store.set(NAME, $('name').value.trim()); setHeading(fromName()); }
       clearTimeout(timer); timer = setTimeout(prepare, 150);
     };
     inputs.concat(nameF ? [$('name')] : []).forEach(i => i.addEventListener('input', () => {
@@ -413,14 +422,19 @@ async function decodeRecipe(payload) {
     }));
     $('minus').addEventListener('click', () => { if (serves > 1) { serves--; paint(); changed(); } });
     $('plus').addEventListener('click', () => { if (serves < 99) { serves++; paint(); changed(); } });
-    kindF.querySelector('.chips').addEventListener('click', (e) => {
-      const b = e.target.closest('.chip'); if (!b) return;
-      kind = kind === b.dataset.k ? '' : b.dataset.k; paint(); changed();
+    $('pick').addEventListener('click', () => $('file').click());
+    $('unpick').addEventListener('click', () => { photo = ''; paint(); changed(); });
+    $('file').addEventListener('change', async () => {
+      const f = $('file').files && $('file').files[0]; $('file').value = '';
+      if (!f) return;
+      const err = photoF.querySelector('.err'); err.textContent = '';
+      try { photo = await shrinkPhoto(f); paint(); changed(); }
+      catch (e) { err.textContent = 'This photo could not be read. Try another one.'; }
     });
     clear.addEventListener('click', () => {
       if (!confirm('Start a new recipe? What you wrote here will be cleared.')) return;
       inputs.forEach(i => { i.value = ''; if (i.tagName === 'TEXTAREA') grow(i); });
-      serves = 2; kind = ''; store.del(DRAFT); paint(); prepare();
+      serves = 2; photo = ''; store.del(DRAFT); paint(); prepare();
       $('copycard').hidden = true; $('linkbox').hidden = true;
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
@@ -470,9 +484,30 @@ async function decodeRecipe(payload) {
       if (ok) done(); else showCopy('Copying is blocked here. Press and hold the link below, then choose Copy.');
     });
 
+    if (nameF) setHeading(fromName());
     paint();
     document.querySelectorAll('textarea').forEach(grow);
     prepare();
+  }
+  // A photo travels inside the link, so it is made small: at most 640 px and about 45 KB.
+  async function shrinkPhoto(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+      let side = 640, q = 0.7, data = '';
+      for (let n = 0; n < 8; n++) {
+        const k = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight));
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+        const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+        g.drawImage(img, 0, 0, c.width, c.height);
+        data = c.toDataURL('image/jpeg', q).split(',')[1] || '';
+        if (data.length <= 60000) break;
+        if (q > 0.45) q -= 0.1; else side = Math.round(side * 0.8);
+      }
+      if (!data || data.length > 90000) throw new Error('too big');
+      return data;
+    } finally { URL.revokeObjectURL(url); }
   }
   function tooOldInto(stack) {
     stack.appendChild(el('<div class="card notice"><h2>Sorry</h2><p>This browser is too old for this page. Please use Safari or Chrome.</p></div>'));

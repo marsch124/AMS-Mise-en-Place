@@ -119,7 +119,7 @@ final class CoreTests: XCTestCase {
         let newer = try RecipeLink.encode(SharedRecipe(version: 2, title: "x"))
         XCTAssertThrowsError(try RecipeLink.decode(newer)) { XCTAssertEqual($0 as? RecipeLinkError, .newerVersion)
             XCTAssertEqual(($0 as? RecipeLinkError)?.errorDescription, "This recipe was made by a newer version. Update Mise en Place.") }
-        let huge = try RecipeLink.encode(SharedRecipe(title: "x", note: String(repeating: "a", count: 300_000)))
+        let huge = try RecipeLink.encode(SharedRecipe(title: "x", note: String(repeating: "a", count: 500_000)))
         XCTAssertThrowsError(try RecipeLink.decode(huge)) { XCTAssertEqual($0 as? RecipeLinkError, .tooLarge) }
     }
     func testSharedRecipeToRecipe() {
@@ -167,5 +167,14 @@ final class AutosaveCopyTests: XCTestCase {
         }
         XCTAssertEqual(store.loadAll().map(\.title), ["Live notes"])
         XCTAssertEqual(store.loadAll().first?.notes, "line 3")
+    }
+    // 0.5: a small photo and the "to" name travel with the link; a photo that is not a JPEG is left out.
+    func testSharedPhotoTravelsAndOnlyJPEGIsKept() throws {
+        let jpeg = Data([0xFF, 0xD8, 0xFF, 0xE0] + Array(repeating: 7, count: 3000))
+        let back = try RecipeLink.decode(RecipeLink.encode(SharedRecipe(title: "Soup", from: "Anna", ingredients: ["1 onion"], to: "Martin", photo: jpeg)))
+        XCTAssertEqual(back.photo, jpeg); XCTAssertEqual(back.to, "Martin")
+        XCTAssertEqual(back.recipe().photos.first?.jpeg, jpeg)
+        let png = try RecipeLink.decode(RecipeLink.encode(SharedRecipe(title: "Soup", photo: Data([0x89, 0x50, 0x4E, 0x47]))))
+        XCTAssertNil(png.photo); XCTAssertTrue(png.recipe().photos.isEmpty)
     }
 }

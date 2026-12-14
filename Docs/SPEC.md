@@ -1,4 +1,4 @@
-# AMS Mise en Place — Specification, version 0.4
+# AMS Mise en Place — Specification, version 0.5
 
 Platforms: iPhone, iPad, Mac (SwiftUI). Data in iCloud Drive. Version shown in Settings.
 
@@ -46,10 +46,10 @@ Platforms: iPhone, iPad, Mac (SwiftUI). Data in iCloud Drive. Version shown in S
 
 ## 3a. Recipes sent to you (0.4)
 - Settings › "Recipes sent to you": Your name (`my-name`), Who sends you recipes (`sender-name`), both kept on the device (AppStorage myName, senderName). "Send the recipe page to <sender>" (`send-page`, rose) opens the share sheet with https://marsch124.github.io/AMS-Mise-en-Place/?to=<me>&from=<sender> and a short message; "Open the page to try it" opens it in the browser.
-- The web page (Web/index.html, published by .github/workflows/pages.yml): write mode without #r=; fields Dish, For (people), Takes (min), Oven °C, Kind (8 chips), Ingredients (one per line), Steps (one per line), Your tip; draft kept in the browser; Send to <me> opens the share sheet (or Messages by sms:) with the link, plus a Copy the link card. Read mode with #r=: the recipe shown in full and "Open in Mise en Place" (amsmiseenplace://import#r=…).
-- Link format: compact JSON {v:1, t, f, s, c, o, k, i[], st[], n} → UTF-8 → raw DEFLATE → base64url without padding, after #r=. The app reads https links, amsmiseenplace:// links and bare payloads; damaged, too large (>200 KB) or newer-version links give a plain message.
+- The web page (Web/index.html, published by .github/workflows/pages.yml): write mode without #r=. Banner (0.5): the Mise en Place logo (Web/logo.png, 160 px from the app icon, 30 pt, rounded) with "MISE EN PLACE", then the heading "A recipe from <from> to <to>" (only to: "A recipe for <to>"; only from: "A recipe from <from>"; neither: "A recipe for you"); when there is no from in the address, the heading follows the Your name field as it is typed. Fields (0.5): Dish, For (people), Takes (min), Ingredients (one per line), Steps (one per line), Your tip, Photo of the dish (optional). Removed in 0.5: Oven °C and Kind. Draft (with the photo) kept in the browser; Send to <me> (green, basil #3C8D40, was rose) opens the share sheet (or Messages by sms:) with the link; under it a card "If Messages did not open:" with Copy the link (0.5: the word "Sent?" is gone). Read mode with #r=: the same banner with logo, the pill "From <from> to <to>", the photo under the banner when there is one, the recipe in full and "Open in Mise en Place" (amsmiseenplace://import#r=…). The read page no longer shows an Oven tile; an older link's kind still colours its banner.
+- Link format: compact JSON {v:1, t, f, s, c, o, k, i[], st[], n, w, ph} → UTF-8 → raw DEFLATE → base64url without padding, after #r=. w (0.5) = who it is for; ph (0.5) = one JPEG as standard base64. o and k are still read from older links but the page no longer writes them. The app reads https links, amsmiseenplace:// links and bare payloads; damaged, too large (>400 KB unpacked, was 200 KB) or newer-version links give a plain message.
 - Opening a link shows the arrival sheet: "<from> sent you a recipe", cover, counts of ingredients, steps, timers found, the tip, a Kind picker (`arrival-kind`); Cancel (`arrival-cancel`) and Save (`arrival-save`). Save stores the recipe as source kind shared, name = from, unread = true, and opens it. Opening the recipe page sets unread = false.
-- Photos do not travel by link in 0.4.
+- Photo (0.5): the page shrinks the chosen picture in the browser to at most 640 px on the long side, JPEG quality 0.7 stepping down to 0.45, then smaller sides, until the base64 is at most 60 000 characters (about 45 KB); over 90 000 it says "This photo could not be read. Try another one." The app keeps it only if it starts with the JPEG mark (FF D8 FF) and is at most 150 KB; otherwise the recipe opens without it. It becomes the recipe's first photo, caption "Photo from <from>", so it is the cover and the head of the recipe page.
 
 ## 4. Add screen
 Four large buttons, each with a symbol and a word.
@@ -88,7 +88,9 @@ Opens the Edit screen with an empty recipe.
 - Fact tiles: Prep (basil), Cook (tomato), Oven (saffron), Serves (blue) — only those present, Serves always.
 - Shared recipes show their notes as the tip card (rose, quote mark, "<name>'s tip"); other recipes show Notes as a plain card lower down.
 - Start cooking (tomato, `cook`). Ingredients card with − for N + (`servings`); rows with round ticks, amount in bold basil, name. Steps: each in a card with a tomato number circle; times and temperatures in the words are saffron; "Start 18 min" chip (`timer-N`).
+- Under the ingredients (0.5): "Shopping list · N" (basil, `shopping`, cart) — N = ingredients not ticked; it opens the share sheet with "Shopping for <title> (for <servings>):" and one "- <amount> <name>" line per unticked ingredient, in the amounts for the servings shown. Beside it Clear ticks when something is ticked. A line under it says "Tick what you have at home; Shopping list sends the rest to Messages, Reminders or Notes." (all ticked: "You have everything ticked.").
 - Then Videos, Notes, Cooked (plum; Cooked it button), Photos.
+- Say thanks (0.5): on a recipe someone sent you that has at least one Cooked it entry, a rose full-colour "Say thanks to <name>" (`thanks`, heart) under Cooked it opens the share sheet with "I cooked your <title> today|yesterday|on <day month>. Thank you, <name>!" plus the newest entry's note on a second line; under it "Sends <name> a short message that you cooked it."
 
 - Big photo at the top (first photo, or placeholder).
 - Chips: total time, oven temperature, servings.
@@ -211,10 +213,10 @@ Ingredient item: text (the line as typed), amount (number, optional), unit (stri
 | Filled star | Favourite recipe |
 | Temperature chip | Oven temperature |
 | "Cooked N times" | N = number of Cooked it entries |
-| Rose heart | A recipe someone sent you |
+| Rose heart | A recipe someone sent you (also on Say thanks, the message back to them) |
 | NEW (white on rose, or rose on white) | Sent to you, not opened yet |
 | Yellow time in the words / yellow Start chip | Tap to start a timer |
-| Green circle with a tick | Ingredient ready |
+| Green circle with a tick | Ingredient ready (you have it; it stays off the shopping list) |
 | Purple NOTES | Notes in progress |
 | Kind colour on a tile or cover | The recipe's kind (see Look) |
 | Full-colour button | The main action of the screen |
@@ -224,14 +226,17 @@ Each mark means one thing in the whole app.
 ## 15. Guide and What's new
 - How it works: one section per part (Library, Add, Live notes, Recipe page, Cook mode, Edit, Videos, Settings and sync) and "Signs in this app". Each section has at most four one-sentence lines and, in the app, one picture of the real screen in day and night with invented values. Content lives in `App/Sources/Guide.swift`.
 - How it works (0.3.1): the first line, "Course: learn it with a practice screen" (`guide-course`), opens https://claude.ai/artifact/LmyXe8zX66GgszcwowqU6a in the browser.
-- What's new: every version, newest first. Version 0.4 (14 Dec 2026) lists the new look, the front page, kinds and recipes sent by link; version 0.3.1 (8 Dec 2026) lists the course line; version 0.3 (3 Dec 2026) lists Videos; version 0.2 lists the live notes layout, Date, Cooked it and Share; version 0.1 lists all first features.
+- What's new: every version, newest first. Version 0.5 (14 Dec 2026) lists the photo from the sender, Say thanks, the shopping list and the web page changes; version 0.4 (14 Dec 2026) lists the new look, the front page, kinds and recipes sent by link; version 0.3.1 (8 Dec 2026) lists the course line; version 0.3 (3 Dec 2026) lists Videos; version 0.2 lists the live notes layout, Date, Cooked it and Share; version 0.1 lists all first features.
 
-## 16. Out of scope for 0.4
-Photos sent with a recipe link.
+## 16. Out of scope for 0.5
+More than one photo by link; videos by link; a shopping list across several recipes.
+
+## 16b. Out of scope for 0.4
+Photos sent with a recipe link (built in 0.5).
 
 ## 16a. Out of scope for 0.3
 Meal plans, shopping lists, keeping the chef's version separate from the cook's own changes (next idea), unit conversion between metric and imperial, import from other apps.
 
 ## 17. Tests
-- Data tests: recipe link round trip and a fixed payload made by the web page's method, kind guessing, shared recipes arrive unread; fractions and scaling, ingredient line parsing, time totals, file round trip, filters.
+- Data tests: photo and "to" travel by link and only a JPEG is kept (0.5); recipe link round trip and a fixed payload made by the web page's method, kind guessing, shared recipes arrive unread; fractions and scaling, ingredient line parsing, time totals, file round trip, filters.
 - One screen test per new screen, finding things by identifier.

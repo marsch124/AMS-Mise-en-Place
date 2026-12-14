@@ -28,18 +28,21 @@ public struct SharedRecipe: Codable, Equatable {
     public var steps: [String]
     public var note: String
     public var summary: String
+    public var to: String          // who it is for (0.5, "w")
+    public var photo: Data?        // one small JPEG of the dish (0.5, "ph", base64)
 
     enum CodingKeys: String, CodingKey {
         case version = "v", title = "t", from = "f", servings = "s", prepMinutes = "p", cookMinutes = "c", ovenC = "o"
-        case kind = "k", ingredients = "i", steps = "st", note = "n", summary = "d"
+        case kind = "k", ingredients = "i", steps = "st", note = "n", summary = "d", to = "w", photo = "ph"
     }
 
     public init(version: Int = 1, title: String, from: String = "", servings: Int? = nil, prepMinutes: Int? = nil,
                 cookMinutes: Int? = nil, ovenC: Int? = nil, kind: String? = nil, ingredients: [String] = [],
-                steps: [String] = [], note: String = "", summary: String = "") {
+                steps: [String] = [], note: String = "", summary: String = "", to: String = "", photo: Data? = nil) {
         self.version = version; self.title = title; self.from = from; self.servings = servings
         self.prepMinutes = prepMinutes; self.cookMinutes = cookMinutes; self.ovenC = ovenC; self.kind = kind
         self.ingredients = ingredients; self.steps = steps; self.note = note; self.summary = summary
+        self.to = to; self.photo = photo
     }
 
     public init(from d: Decoder) throws {
@@ -53,6 +56,10 @@ public struct SharedRecipe: Codable, Equatable {
         kind = try? c.decodeIfPresent(String.self, forKey: .kind)
         ingredients = c.value(.ingredients, []); steps = c.value(.steps, [])
         note = c.value(.note, ""); summary = c.value(.summary, "")
+        to = c.value(.to, "")
+        // Only a real JPEG of sensible size is kept; anything else is quietly left out, the recipe still opens.
+        if let d = try? c.decodeIfPresent(Data.self, forKey: .photo), d.count <= RecipeLink.maxPhotoBytes,
+           d.starts(with: [0xFF, 0xD8, 0xFF]) { photo = d } else { photo = nil }
     }
 
     public func encode(to e: Encoder) throws {
@@ -66,11 +73,14 @@ public struct SharedRecipe: Codable, Equatable {
         if !steps.isEmpty { try c.encode(steps, forKey: .steps) }
         if !note.isEmpty { try c.encode(note, forKey: .note) }
         if !summary.isEmpty { try c.encode(summary, forKey: .summary) }
+        if !to.isEmpty { try c.encode(to, forKey: .to) }
+        try c.encodeIfPresent(photo, forKey: .photo)
     }
 }
 
 public enum RecipeLink {
-    static let maxDecompressed = 200 * 1024
+    static let maxDecompressed = 400 * 1024
+    public static let maxPhotoBytes = 150 * 1024
     static let currentVersion = 1
 
     /// Payload only (no URL around it).
@@ -151,7 +161,9 @@ extension SharedRecipe {
                       source: RecipeSource(kind: .shared, name: from),
                       servings: servings ?? 4, prepMinutes: prepMinutes ?? 0, cookMinutes: cookMinutes ?? 0,
                       ovenC: ovenC ?? st.compactMap(\.temperatureC).first,
-                      ingredients: groups, steps: st, notes: note, eventDate: now, createdAt: now, updatedAt: now)
+                      ingredients: groups, steps: st, notes: note,
+                      photos: photo.map { [RecipePhoto(jpeg: $0, caption: from.isEmpty ? "" : "Photo from \(from)")] } ?? [],
+                      eventDate: now, createdAt: now, updatedAt: now)
         r.kind = RecipeKind.known.contains(kind ?? "") ? (kind ?? "") : ""
         r.unread = true
         return r

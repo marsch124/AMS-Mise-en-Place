@@ -145,16 +145,17 @@ import RecipeCore
         r.notes = "Chef's tip: a strip of orange peel in the pot lifts the sauce."
         r.cooked = [CookedEntry(date: day(30), note: ""), CookedEntry(date: day(12), note: "Less wine next time")]
         try? store.save(r)
-        func shared(_ t: String, _ k: String, _ mins: Int, _ ing: [String], _ st: [String], _ tip: String, _ ago: Int, unread: Bool) {
+        func shared(_ t: String, _ k: String, _ mins: Int, _ ing: [String], _ st: [String], _ tip: String, _ ago: Int, unread: Bool, cooked: Bool = false) {
             var x = SharedRecipe(title: t, from: "Sam", servings: 2, cookMinutes: mins, kind: k, ingredients: ing, steps: st, note: tip).recipe(now: day(ago))
             x.unread = unread
+            if cooked { x.cooked = [CookedEntry(date: Date(), note: "")] }
             try? store.save(x)
         }
         shared("Salmon in the oven", "fish", 30, ["2 salmon fillets", "1 lemon", "2 tbsp olive oil", "Dill"], ["Heat the oven to 200 °C.", "Lay the salmon on a tray, lemon slices on top.", "Bake for 15 min."], "Take it out while the middle is still a bit glossy.", 3, unread: true)
         shared("Tomato soup, the quick one", "soup", 25, ["1 onion", "2 cans tomatoes", "5 dl stock", "1 dl cream"], ["Soften the onion 5 min.", "Add tomatoes and stock, simmer for 15 min.", "Blend and stir in the cream."], "A spoon of sugar if the tomatoes are sour.", 2, unread: true)
         shared("Lemon chicken with rice", "meat", 45, ["400 g chicken thighs", "2 dl rice", "4 dl chicken stock", "1 lemon, juice and peel", "2 garlic cloves"],
                ["Heat the oven to 200 °C. Brown the chicken in the pan, skin down.", "Take the chicken out. Fry the garlic for 1 min.", "Pour in the stock, squeeze in the lemon, put the lid on and simmer for 18 min.", "Put the chicken on the rice and bake for 20 min.", "Rest 5 min before serving."],
-               "Don't lift the lid while the rice cooks. And taste before you salt!", 1, unread: true)
+               "Don't lift the lid while the rice cooks. And taste before you salt!", 1, unread: false, cooked: true)
         var p = Recipe(title: "Pasta with browned butter", favourite: true, source: RecipeSource(kind: .web, name: "A food blog"), servings: 2, prepMinutes: 5, cookMinutes: 15)
         p.ingredients = IngredientParser.groups(fromEditorText: "200 g spaghetti\n50 g butter\nSage leaves\nParmesan")
         p.steps = StepText.steps(fromEditorText: "Cook the pasta 9 min.\nBrown the butter with the sage.\nToss and finish with Parmesan.")
