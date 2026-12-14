@@ -21,6 +21,7 @@ struct RecipeEditorView: View {
     @State private var addedVideos: [UUID] = []
     @State private var addingVideos = false
     @State private var captionText = ""
+    @State private var stamp: Date?     // time stamp of this editor's own last save (0.4 fix: no "(other device)" copies while autosaving)
 
     init(recipe: Recipe, isNew: Bool) {
         _r = State(initialValue: recipe); self.isNew = isNew
@@ -242,8 +243,17 @@ struct RecipeEditorView: View {
         autosave = Task {
             try? await Task.sleep(nanoseconds: 1_200_000_000)
             if Task.isCancelled { return }
-            if !(r.title.isEmpty && r.notes.isEmpty && r.photos.isEmpty) { model.save(r) }
+            if !(r.title.isEmpty && r.notes.isEmpty && r.photos.isEmpty) { writeKeepingStamp() }
         }
+    }
+
+    /// Saves with the time stamp of this editor's last save, so its own earlier autosave is not taken for another device's change.
+    @discardableResult func writeKeepingStamp() -> Bool {
+        var x = r
+        if let stamp { x.updatedAt = stamp }
+        guard let w = model.saved(x) else { return false }
+        stamp = w.updatedAt
+        return true
     }
 
     func applyTexts() {
@@ -256,7 +266,7 @@ struct RecipeEditorView: View {
         autosave?.cancel()
         if !isNotes { applyTexts() }
         if r.title.trimmingCharacters(in: .whitespaces).isEmpty { r.title = isNotes ? "Notes " + Date().formatted(date: .abbreviated, time: .omitted) : "Untitled recipe" }
-        guard model.save(r) else { error = "Could not save. Nothing was lost; try again."; return }
+        guard writeKeepingStamp() else { error = "Could not save. Nothing was lost; try again."; return }
         for id in removedVideos { model.store.deleteVideoFile(id) }
         dismiss()
     }

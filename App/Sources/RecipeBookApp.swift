@@ -7,7 +7,9 @@ struct RecipeBookApp: App {
         WindowGroup {
             LibraryView()
                 .environmentObject(model)
-                .tint(Theme.clay)
+                .onOpenURL { model.handle(url: $0) }
+                .sheet(item: $model.incoming) { r in ArrivalSheet(recipe: r).environmentObject(model) }
+                .tint(Theme.tomato)
                 .background(Theme.paper)
                 #if os(macOS)
                 .frame(minWidth: 560, minHeight: 520)

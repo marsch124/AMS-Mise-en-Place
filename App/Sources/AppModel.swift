@@ -6,6 +6,8 @@ import RecipeCore
     @Published var removed: [Recipe] = []
     @Published var usingICloud = false
     @Published var lastError: String?
+    @Published var incoming: Recipe?          // a recipe that arrived by link, waiting for Save (0.4)
+    @Published var openRecipe: UUID?          // the front page opens this recipe when set
     private var loadGeneration = 0
     @Published var apiKey: String = KeyVault.read()
     let timers = TimerCenter()
@@ -13,6 +15,7 @@ import RecipeCore
     private var query: NSMetadataQuery?
     private var observers: [NSObjectProtocol] = []
 
+    static let isDemo = CommandLine.arguments.contains("-demo")
     static let iCloudID = "iCloud.com.schabbauer.AMSMiseEnPlace"
 
     init(root: URL? = nil) {
@@ -70,13 +73,16 @@ import RecipeCore
         }
     }
 
-    @discardableResult func save(_ r: Recipe) -> Bool {
+    @discardableResult func save(_ r: Recipe) -> Bool { saved(r) != nil }
+
+    /// Saves and returns what was written (with its new time stamp), or nil when it failed.
+    @discardableResult func saved(_ r: Recipe) -> Recipe? {
         do {
             let written = try store.save(r)
             if let i = recipes.firstIndex(where: { $0.id == written.id }) { recipes[i] = written } else { recipes.insert(written, at: 0) }
             recipes.sort { $0.updatedAt > $1.updatedAt }
-            return true
-        } catch { lastError = "Could not save “\(r.title)”. \(error.localizedDescription)"; return false }
+            return written
+        } catch { lastError = "Could not save “\(r.title)”. \(error.localizedDescription)"; return nil }
     }
     func remove(_ r: Recipe) {
         do { try store.remove(r); recipes.removeAll { $0.id == r.id }; removed = store.loadRemoved() }
@@ -86,19 +92,62 @@ import RecipeCore
         do { try store.restore(r); reload() } catch { lastError = "Could not restore “\(r.title)”." }
     }
     func deleteForever(_ r: Recipe) { store.deleteForever(r); removed.removeAll { $0.id == r.id } }
+    /// A recipe link was opened (from Messages or the web page): read it and show it for Save.
+    func handle(url: URL) {
+        guard RecipeLink.payload(in: url) != nil || url.absoluteString.contains("r=") else { return }
+        do { incoming = try RecipeLink.decode(url.absoluteString).recipe() }
+        catch { lastError = (error as? LocalizedError)?.errorDescription ?? "This recipe link could not be read." }
+    }
+    /// Save of the arrival sheet: the recipe joins the book (still marked New) and opens.
+    func keepIncoming(_ r: Recipe) {
+        if save(r) { incoming = nil; openRecipe = r.id }
+    }
+
+    /// The address of the web page someone uses to send you a recipe.
+    static let pageURL = "https://marsch124.github.io/AMS-Mise-en-Place/"
+    static func senderPage(me: String, sender: String) -> URL {
+        var c = URLComponents(string: pageURL)!
+        var q: [URLQueryItem] = []
+        let me = me.trimmingCharacters(in: .whitespaces), sender = sender.trimmingCharacters(in: .whitespaces)
+        if !me.isEmpty { q.append(URLQueryItem(name: "to", value: me)) }
+        if !sender.isEmpty { q.append(URLQueryItem(name: "from", value: sender)) }
+        c.queryItems = q.isEmpty ? nil : q
+        return c.url!
+    }
+
     func setKey(_ k: String) { apiKey = k; KeyVault.write(k) }
     var hasKey: Bool { !apiKey.trimmingCharacters(in: .whitespaces).isEmpty }
 
     /// Invented sample recipes for screenshots and tests (started with the argument -demo).
     static func seedDemo(_ store: RecipeStore) {
         guard store.loadAll().isEmpty else { return }
+        let day: (Int) -> Date = { Date().addingTimeInterval(Double(-$0) * 86400) }
         var r = Recipe(title: "Slow-braised beef cheek ragù", summary: "Rich, glossy sauce for fresh pappardelle.", favourite: true,
                        source: RecipeSource(kind: .restaurant, name: "Chef Marta", place: "Trattoria Verde"), servings: 4, prepMinutes: 30, cookMinutes: 210, ovenC: 160)
         r.ingredients = IngredientParser.groups(fromEditorText: "# Ragù\n800 g beef cheek\n2 onions, finely diced\n2 carrots\n400 ml red wine\n1 tbsp tomato paste\n# To serve\n300 g pappardelle\nParmesan")
         r.steps = StepText.steps(fromEditorText: "Season the beef and sear it hard in a heavy pot.\nSoften the onions and carrots 10 min, add the tomato paste.\nPour in the wine, reduce by half, add the beef.\nCover and braise in the oven at 160°C for 3 hours.\nShred the meat, toss with pappardelle and finish with Parmesan.")
         r.notes = "Chef's tip: a strip of orange peel in the pot lifts the sauce."
+        r.cooked = [CookedEntry(date: day(30), note: ""), CookedEntry(date: day(12), note: "Less wine next time")]
         try? store.save(r)
+        func shared(_ t: String, _ k: String, _ mins: Int, _ ing: [String], _ st: [String], _ tip: String, _ ago: Int, unread: Bool) {
+            var x = SharedRecipe(title: t, from: "Sam", servings: 2, cookMinutes: mins, kind: k, ingredients: ing, steps: st, note: tip).recipe(now: day(ago))
+            x.unread = unread
+            try? store.save(x)
+        }
+        shared("Salmon in the oven", "fish", 30, ["2 salmon fillets", "1 lemon", "2 tbsp olive oil", "Dill"], ["Heat the oven to 200 °C.", "Lay the salmon on a tray, lemon slices on top.", "Bake for 15 min."], "Take it out while the middle is still a bit glossy.", 3, unread: true)
+        shared("Tomato soup, the quick one", "soup", 25, ["1 onion", "2 cans tomatoes", "5 dl stock", "1 dl cream"], ["Soften the onion 5 min.", "Add tomatoes and stock, simmer for 15 min.", "Blend and stir in the cream."], "A spoon of sugar if the tomatoes are sour.", 2, unread: true)
+        shared("Lemon chicken with rice", "meat", 45, ["400 g chicken thighs", "2 dl rice", "4 dl chicken stock", "1 lemon, juice and peel", "2 garlic cloves"],
+               ["Heat the oven to 200 °C. Brown the chicken in the pan, skin down.", "Take the chicken out. Fry the garlic for 1 min.", "Pour in the stock, squeeze in the lemon, put the lid on and simmer for 18 min.", "Put the chicken on the rice and bake for 20 min.", "Rest 5 min before serving."],
+               "Don't lift the lid while the rice cooks. And taste before you salt!", 1, unread: true)
+        var p = Recipe(title: "Pasta with browned butter", favourite: true, source: RecipeSource(kind: .web, name: "A food blog"), servings: 2, prepMinutes: 5, cookMinutes: 15)
+        p.ingredients = IngredientParser.groups(fromEditorText: "200 g spaghetti\n50 g butter\nSage leaves\nParmesan")
+        p.steps = StepText.steps(fromEditorText: "Cook the pasta 9 min.\nBrown the butter with the sage.\nToss and finish with Parmesan.")
+        p.cooked = [CookedEntry(date: day(40)), CookedEntry(date: day(25)), CookedEntry(date: day(18)), CookedEntry(date: day(5))]
+        try? store.save(p)
         try? store.save(Recipe(title: "Rhubarb crumble", status: .ready, servings: 6, prepMinutes: 20, cookMinutes: 40))
+        try? store.save(Recipe(title: "Sourdough loaf", status: .ready, servings: 8, prepMinutes: 30, cookMinutes: 45))
+        try? store.save(Recipe(title: "Overnight porridge", status: .ready, servings: 2, prepMinutes: 5))
+        try? store.save(Recipe(title: "Halloumi salad", status: .ready, servings: 2, prepMinutes: 15))
         try? store.save(Recipe(title: "Cooking evening: fresh pasta", status: .draft, source: RecipeSource(kind: .restaurant, name: "Chef Marta"), notes: "Ingredient: 00 flour 300 g\nIngredient: 3 eggs\nStep: knead 10 min, rest 30 min"))
     }
 

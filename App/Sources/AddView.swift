@@ -19,7 +19,7 @@ struct AddView: View {
                         Button { onRecipe(Recipe(status: .draft, source: RecipeSource(kind: .restaurant), eventDate: Date())) } label: { Label("Start notes", systemImage: "pencil.line") }
                             .buttonStyle(MainButtonStyle()).accessibilityIdentifier("start-notes")
                     }
-                    card("From a web link", "Paste the address of a recipe page.", "link", Theme.sage) {
+                    card("From a web link", "Paste the address of a recipe page, or a recipe link someone sent you.", "link", Theme.sage) {
                         TextField("https://…", text: $link).textFieldStyle(.roundedBorder).autocorrectionDisabled()
                             #if os(iOS)
                             .textInputAutocapitalization(.never).keyboardType(.URL)
@@ -62,6 +62,12 @@ struct AddView: View {
         error = ""; busy = "Reading the page…"
         defer { busy = "" }
         var s = link.trimmingCharacters(in: .whitespacesAndNewlines)
+        // 0.4: a recipe link from the recipe page (…#r=…) opens the arrival sheet instead of reading a web page.
+        if s.contains("#r=") || s.hasPrefix("amsmiseenplace:") {
+            do { let r = try RecipeLink.decode(s).recipe(); dismiss(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { model.incoming = r } }
+            catch let e { error = (e as? LocalizedError)?.errorDescription ?? "This recipe link could not be read." }
+            return
+        }
         if !s.lowercased().hasPrefix("http") { s = "https://" + s }
         guard let url = URL(string: s) else { error = "That address does not look right."; return }
         do {

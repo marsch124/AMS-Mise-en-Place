@@ -1,9 +1,15 @@
-# AMS Mise en Place — Specification, version 0.3
+# AMS Mise en Place — Specification, version 0.4
 
 Platforms: iPhone, iPad, Mac (SwiftUI). Data in iCloud Drive. Version shown in Settings.
 
-## 1. Look
-- Soft terracotta main colour. Each part has its own accent for headings, buttons and marks. Light and dark mode both supported.
+## 1. Look (0.4)
+- Page: warm paper (#FBF4E9 day, #1A1310 night); cards white (#2A201B night) with a 1-pt hairline (#EADDCB / #3A2D26); ink #2C1D16 / #F6EADD; soft #8B7466 / #B29C8C.
+- Kitchen colours, one per part: tomato #D8432A (main buttons, steps), saffron #C98A0A (times, timers, oven), basil #3C8D40 (ingredients, ticks), rose #D42E66 (recipes sent to you, their tip), blue #3558D6 (servings, All recipes), plum #7B3F98 (notes in progress, videos, Cooked). Night uses lighter shades of the same colours for marks on the page.
+- Kind colours: Soup #D8432A, Pasta #E0960F, Fish #2D6FB8, Meat #EE6B1C, Greens #3C8D40, Baking #7A4A2C, Sweet #7B3F98, Morning #7F9A12; no kind = Dish #C2502E.
+- Headings and recipe titles in Apple's serif (New York), bold; everything else Apple's standard text sizes.
+- Every part heading starts with a 24-pt badge (rounded square, full colour, white SF Symbol); every fact starts with a 26–40-pt badge.
+- Covers (no photo): kind colour gradient, the kind's symbol large at 20 % white top right, title in white serif bottom left. With a photo: the photo with a dark fade at the bottom.
+- Spacing: 10 pt at the page edge, 5–8 pt between things, 13-pt card corners.
 - Icons are Apple SF Symbols. No emoji. No teal. Apple standard text sizes, compact spacing.
 - The main button is always full colour, never grey.
 - Every page where something is changed has Cancel and Save (or Done). On the Mac, Escape is Cancel.
@@ -21,19 +27,29 @@ Platforms: iPhone, iPad, Mac (SwiftUI). Data in iCloud Drive. Version shown in S
 | Settings | Key, guide, what's new, version |
 | Removed | Folder of removed recipes |
 
-## 3. Library
-- Grid of cards. Each card: photo (placeholder if none), title, total time, servings.
-- Search box filters by title, ingredient text, chef and notes.
-- Filter control with three choices: All, Notes in progress, Favourites.
-  - All: every recipe with status ready or draft, not removed.
-  - Notes in progress: recipes with status draft.
-  - Favourites: recipes with favourite true.
+## 3. Front page (0.4, was Library)
+- Top: today's date in small capitals, "What shall we cook?" in serif, the gear (Settings) at right.
+- Search field (`search`): "Search N recipes, or an ingredient"; filters by title, ingredient name, source name and notes. While searching or filtering, the home parts are replaced by the found rows and filter chips (each with a cross, `clear-filter`) and "N found".
+- "From <sender>" (or "Sent to you" when no sender name is set): only when there are shared recipes (source kind shared), newest first, as 140-pt covers in a sideways row; a rose "N new" capsule counts unread ones. Covers show NEW while unread (`shared-<title>`).
+- "Notes in progress": rows of draft recipes, when any.
+- "Kinds": eight tiles (`kind-<id>`) with name and count; a kind with 0 is faded and cannot be tapped. "Favourites" (yellow star word, `favourites`) sits at the right of the heading when there is a favourite and filters to favourites.
+- "Cook again": up to three ready recipes that have Cooked entries, most recently cooked first, subtitle "Cooked N times · last D Mon".
+- "All recipes" with the count: every ready recipe A to Z as rows (`card-<title>`): 40-pt badge in the kind colour (or the photo), serif title, subtitle time · servings, then NEW, a rose heart for shared ones, a yellow star for favourites.
+- Add recipe: full-width tomato button fixed at the bottom (`add`).
+- Kind of a recipe: its own `kind` when set, else guessed from title words, then ingredient words (RecipeKind.of); else none.
 - A card of a draft recipe shows the "Notes in progress" badge (pencil with a dot).
 - A favourite card shows a filled star.
 - Tap a card opens the Recipe page (a draft opens the Edit screen).
 - Toolbar: + Add, Settings (gear). A Removed entry opens the Removed folder.
 - Sorted by last changed, newest first.
 - Empty library shows a short hint pointing to Add.
+
+## 3a. Recipes sent to you (0.4)
+- Settings › "Recipes sent to you": Your name (`my-name`), Who sends you recipes (`sender-name`), both kept on the device (AppStorage myName, senderName). "Send the recipe page to <sender>" (`send-page`, rose) opens the share sheet with https://marsch124.github.io/AMS-Mise-en-Place/?to=<me>&from=<sender> and a short message; "Open the page to try it" opens it in the browser.
+- The web page (Web/index.html, published by .github/workflows/pages.yml): write mode without #r=; fields Dish, For (people), Takes (min), Oven °C, Kind (8 chips), Ingredients (one per line), Steps (one per line), Your tip; draft kept in the browser; Send to <me> opens the share sheet (or Messages by sms:) with the link, plus a Copy the link card. Read mode with #r=: the recipe shown in full and "Open in Mise en Place" (amsmiseenplace://import#r=…).
+- Link format: compact JSON {v:1, t, f, s, c, o, k, i[], st[], n} → UTF-8 → raw DEFLATE → base64url without padding, after #r=. The app reads https links, amsmiseenplace:// links and bare payloads; damaged, too large (>200 KB) or newer-version links give a plain message.
+- Opening a link shows the arrival sheet: "<from> sent you a recipe", cover, counts of ingredients, steps, timers found, the tip, a Kind picker (`arrival-kind`); Cancel (`arrival-cancel`) and Save (`arrival-save`). Save stores the recipe as source kind shared, name = from, unread = true, and opens it. Opening the recipe page sets unread = false.
+- Photos do not travel by link in 0.4.
 
 ## 4. Add screen
 Four large buttons, each with a symbol and a word.
@@ -67,7 +83,13 @@ Opens the Edit screen with an empty recipe.
 - Without a key, Make recipe asks the user to paste a key in Settings.
 - Cancel keeps the draft; the user can remove it from the Library.
 
-## 6. Recipe page
+## 6. Recipe page (0.4 look)
+- Head card 210 pt (250 with a photo): kind colour or photo; a white pill with the source (rose "FROM <name> · date" for shared); the title in 30-pt white serif; the summary.
+- Fact tiles: Prep (basil), Cook (tomato), Oven (saffron), Serves (blue) — only those present, Serves always.
+- Shared recipes show their notes as the tip card (rose, quote mark, "<name>'s tip"); other recipes show Notes as a plain card lower down.
+- Start cooking (tomato, `cook`). Ingredients card with − for N + (`servings`); rows with round ticks, amount in bold basil, name. Steps: each in a card with a tomato number circle; times and temperatures in the words are saffron; "Start 18 min" chip (`timer-N`).
+- Then Videos, Notes, Cooked (plum; Cooked it button), Photos.
+
 - Big photo at the top (first photo, or placeholder).
 - Chips: total time, oven temperature, servings.
 - Servings scaler: minus and plus buttons. All ingredient amounts recalculate from the original servings. Amounts show as fractions where natural (1/2, 1/4, 3/4, 1/3, 2/3) otherwise as a rounded decimal (at most one decimal). Lines with no amount stay unchanged. Scaling is a view setting and is not saved to the recipe.
@@ -98,7 +120,13 @@ Opens the Edit screen with an empty recipe.
 - Cook mode: a small Videos button opens the clips in a sheet.
 - Removing a clip from a recipe (Save in Edit) deletes its file. Removing a recipe keeps its video files; they are deleted when the recipe is deleted forever from the Removed folder. Restore keeps them.
 
-## 8. Cook mode
+## 8. Cook mode (0.4 look)
+- Top: Close (round), running timers as saffron pills (a finished one is tomato and says Done), Videos (plum, only with videos), Ingredients (basil carrot, `cook-ingredients`).
+- A bar of segments, one per step, done ones tomato; "STEP N OF M" and the title.
+- The step in 31-pt serif; times in the words are saffron links that start a timer; a hint line "Tap the yellow time to start its timer"; a temperature chip.
+- You need now: ingredients whose name (a word of 4+ letters) appears in the step.
+- Back (soft tomato) and Next / Finish (tomato); swipe left and right; arrow keys on the Mac.
+
 - Full screen. The screen stays on while open (idle timer disabled / display sleep prevented).
 - One step at a time. Very large text. Previous and Next buttons; swipe left and right on iPhone/iPad; arrow keys on Mac.
 - Shows the step number and total (e.g. 3 of 8).
@@ -181,23 +209,29 @@ Ingredient item: text (the line as typed), amount (number, optional), unit (stri
 | Mark | Meaning |
 |---|---|
 | Filled star | Favourite recipe |
-| Tick box | Ingredient already at hand |
-| Timer chip | Tap to start a timer |
-| Pencil with a dot, "Notes in progress" | Recipe is a draft, not finished |
 | Temperature chip | Oven temperature |
 | "Cooked N times" | N = number of Cooked it entries |
-| Terracotta full-colour button | The main action of the screen |
+| Rose heart | A recipe someone sent you |
+| NEW (white on rose, or rose on white) | Sent to you, not opened yet |
+| Yellow time in the words / yellow Start chip | Tap to start a timer |
+| Green circle with a tick | Ingredient ready |
+| Purple NOTES | Notes in progress |
+| Kind colour on a tile or cover | The recipe's kind (see Look) |
+| Full-colour button | The main action of the screen |
 
 Each mark means one thing in the whole app.
 
 ## 15. Guide and What's new
 - How it works: one section per part (Library, Add, Live notes, Recipe page, Cook mode, Edit, Videos, Settings and sync) and "Signs in this app". Each section has at most four one-sentence lines and, in the app, one picture of the real screen in day and night with invented values. Content lives in `App/Sources/Guide.swift`.
 - How it works (0.3.1): the first line, "Course: learn it with a practice screen" (`guide-course`), opens https://claude.ai/artifact/LmyXe8zX66GgszcwowqU6a in the browser.
-- What's new: every version, newest first. Version 0.3.1 (8 Dec 2026) lists the course line; version 0.3 (3 Dec 2026) lists Videos; version 0.2 lists the live notes layout, Date, Cooked it and Share; version 0.1 lists all first features.
+- What's new: every version, newest first. Version 0.4 (14 Dec 2026) lists the new look, the front page, kinds and recipes sent by link; version 0.3.1 (8 Dec 2026) lists the course line; version 0.3 (3 Dec 2026) lists Videos; version 0.2 lists the live notes layout, Date, Cooked it and Share; version 0.1 lists all first features.
 
-## 16. Out of scope for 0.3
+## 16. Out of scope for 0.4
+Photos sent with a recipe link.
+
+## 16a. Out of scope for 0.3
 Meal plans, shopping lists, keeping the chef's version separate from the cook's own changes (next idea), unit conversion between metric and imperial, import from other apps.
 
 ## 17. Tests
-- Data tests: fractions and scaling, ingredient line parsing, time totals, file round trip, filters.
+- Data tests: recipe link round trip and a fixed payload made by the web page's method, kind guessing, shared recipes arrive unread; fractions and scaling, ingredient line parsing, time totals, file round trip, filters.
 - One screen test per new screen, finding things by identifier.

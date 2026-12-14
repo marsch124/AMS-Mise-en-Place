@@ -9,7 +9,7 @@ extension KeyedDecodingContainer {
 }
 
 public enum RecipeStatus: String, Codable, Sendable { case draft, ready }
-public enum SourceKind: String, Codable, Sendable { case restaurant, web, photo, manual }
+public enum SourceKind: String, Codable, Sendable { case restaurant, web, photo, manual, shared }   // shared = sent by someone through a recipe link (0.4)
 
 public struct RecipeSource: Codable, Equatable, Sendable {
     public var kind: SourceKind
@@ -122,6 +122,8 @@ public struct Recipe: Codable, Equatable, Identifiable, Sendable {
     public var eventDate: Date?        // the day of the cooking session, or the day the recipe came to you
     public var cooked: [CookedEntry]   // "Cooked it" log
     public var videos: [RecipeVideo] = []   // clips live as files in <root>/Videos/<id>.mov, not in this file
+    public var kind: String = ""            // soup, pasta, fish, meat, greens, baking, sweet, morning; empty = guessed from the title (0.4)
+    public var unread: Bool = false         // a recipe someone sent you that you have not opened yet (0.4)
     public var createdAt: Date
     public var updatedAt: Date
     public var removedAt: Date?
@@ -144,7 +146,7 @@ public struct Recipe: Codable, Equatable, Identifiable, Sendable {
         servings = c.value(.servings, 4); prepMinutes = c.value(.prepMinutes, 0); cookMinutes = c.value(.cookMinutes, 0)
         ovenC = try? c.decodeIfPresent(Int.self, forKey: .ovenC)
         ingredients = c.value(.ingredients, []); steps = c.value(.steps, []); notes = c.value(.notes, "")
-        photos = c.value(.photos, []); eventDate = try? c.decodeIfPresent(Date.self, forKey: .eventDate); cooked = c.value(.cooked, []); videos = c.value(.videos, []); createdAt = c.value(.createdAt, Date()); updatedAt = c.value(.updatedAt, Date())
+        photos = c.value(.photos, []); eventDate = try? c.decodeIfPresent(Date.self, forKey: .eventDate); cooked = c.value(.cooked, []); videos = c.value(.videos, []); kind = c.value(.kind, ""); unread = c.value(.unread, false); createdAt = c.value(.createdAt, Date()); updatedAt = c.value(.updatedAt, Date())
         removedAt = try? c.decodeIfPresent(Date.self, forKey: .removedAt)
     }
 

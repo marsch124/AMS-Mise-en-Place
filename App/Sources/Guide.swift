@@ -15,112 +15,77 @@ struct WhatsNewEntry: Identifiable {
 
 enum Guide {
     static let howItWorks: [GuideSection] = [
-        GuideSection(
-            id: "library",
-            title: "Library",
-            symbol: "square.grid.2x2",
-            lines: [
-                "Every recipe is a card with its photo, title, time and servings.",
-                "Type in the search box to find a recipe.",
-                "Switch between All, Notes in progress and Favourites at the top.",
-                "Tap a card to open the recipe."
-            ]
-        ),
-        GuideSection(
-            id: "add",
-            title: "Add",
-            symbol: "plus.circle",
-            lines: [
-                "From a web link reads the recipe from the page.",
-                "From a photo or scan reads a cookbook page or a handwritten card.",
-                "Take notes live is for when you are out at a restaurant.",
-                "Write by hand opens an empty recipe."
-            ]
-        ),
-        GuideSection(
-            id: "live-notes",
-            title: "Live notes",
-            symbol: "pencil.and.list.clipboard",
-            lines: [
-                "Title, chef, place and date sit in one summary line; tap it to change them.",
-                "The notes box fills the space above the keyboard, so what you type is never hidden.",
-                "Dictate sits in the middle with Camera on its left and Photo on its right; Ingredient, Step, Time and Temp are a slim row.",
-                "Make recipe turns notes and photos into a recipe you check before saving."
-            ]
-        ),
-        GuideSection(
-            id: "recipe-page",
-            title: "Recipe page",
-            symbol: "book",
-            lines: [
-                "Change the servings and all amounts change with them.",
-                "Tick an ingredient when you have it, and tap a time to start a timer.",
-                "Cooked it adds today's date and a short note, listed oldest first; each can be removed.",
-                "Share makes a one-page PDF to send by Messages, Mail or AirDrop; the star makes a favourite.",
-                "Remove puts the recipe in the Removed folder, not gone at once."
-            ]
-        ),
-        GuideSection(
-            id: "videos",
-            title: "Videos",
-            symbol: "video",
-            lines: [
-                "In Edit, the Videos part sits below Photos.",
-                "Record a clip with the camera on iPhone and iPad, or choose one from your photos or a file, also on Mac.",
-                "Give each clip a short caption, like how the dough should feel.",
-                "One or two clips per recipe is the idea, but there is no limit.",
-                "A clip that is still arriving from iCloud shows Waiting for iCloud.",
-                "The recipe page plays the clips with their captions, and Cook mode has a small Videos button."
-            ]
-        ),
-        GuideSection(
-            id: "cook-mode",
-            title: "Cook mode",
-            symbol: "flame",
-            lines: [
-                "Cook mode shows one step at a time in very large text.",
-                "The ingredients are one tap away.",
-                "You can run several timers at once, and you get a ping when one ends.",
-                "The screen stays on while you cook."
-            ]
-        ),
-        GuideSection(
-            id: "edit",
-            title: "Edit",
-            symbol: "square.and.pencil",
-            lines: [
-                "Write each ingredient on its own line, like 200 g flour.",
-                "Write each step on its own line too.",
-                "Set the times and servings, and add or remove photos.",
-                "Save keeps your changes and Cancel throws them away."
-            ]
-        ),
-        GuideSection(
-            id: "settings-sync",
-            title: "Settings and sync",
-            symbol: "gearshape",
-            lines: [
-                "Paste your Anthropic key once in Settings and all your devices have it.",
-                "Your recipes sit in iCloud and show up on every device.",
-                "Everything works without internet, and changes arrive later.",
-                "Settings also holds this guide, What's new and the version number."
-            ]
-        ),
-        GuideSection(
-            id: "signs",
-            title: "Signs in this app",
-            symbol: "info.circle",
-            lines: [
-                "A filled star means a favourite recipe.",
-                "A tick box means the ingredient is already at hand.",
-                "A timer chip means tap it to start a timer.",
-                "A pencil with a dot and Notes in progress means the recipe is not finished yet.",
-                "Cooked 3 times means the recipe has three Cooked it entries."
-            ]
-        )
+        GuideSection(id: "front", title: "Front page", symbol: "house.fill", lines: [
+            "Recipes someone sent you sit on top, newest first; NEW means you have not opened it yet.",
+            "Tap a kind (Soup, Pasta, Fish…) to see only those; the number is how many you have.",
+            "Cook again shows what you cooked most recently, All recipes lists everything A to Z.",
+            "Search finds a title, an ingredient, a chef or a word in the notes."
+        ]),
+        GuideSection(id: "sent", title: "Recipes sent to you", symbol: "heart.fill", lines: [
+            "In Settings, write your name and theirs, then tap Send the recipe page.",
+            "They open the page in their browser, write the recipe and tap Send — no app needed.",
+            "It arrives in Messages; tap it, then Open in Mise en Place.",
+            "Check it, pick its kind, and tap Save; Cancel lets it go."
+        ]),
+        GuideSection(id: "recipe-page", title: "Recipe page", symbol: "book.fill", lines: [
+            "The coloured head shows the dish; the tiles show prep, cook, oven and servings.",
+            "Their tip sits in a rose card with a quote mark.",
+            "Change the servings with − and + and every amount changes with them.",
+            "Tap an ingredient to tick it; tap Start 18 min under a step to start a timer."
+        ]),
+        GuideSection(id: "cook-mode", title: "Cooking", symbol: "flame.fill", lines: [
+            "Start cooking shows one step at a time in big words; swipe or use Back and Next.",
+            "Tap the yellow time inside the words to start its timer; it shows at the top.",
+            "You need now lists the ingredients this step uses; the green carrot shows them all.",
+            "The screen stays on while you cook."
+        ]),
+        GuideSection(id: "add", title: "Add", symbol: "plus.circle.fill", lines: [
+            "From a web link reads a recipe page, or a recipe link someone sent you.",
+            "From a photo or scan reads a cookbook page or a handwritten card.",
+            "Take notes live is for cooking with a chef; Make recipe tidies the notes.",
+            "Write by hand opens an empty recipe."
+        ]),
+        GuideSection(id: "edit", title: "Edit, photos and videos", symbol: "square.and.pencil", lines: [
+            "Write each ingredient and each step on its own line.",
+            "A time like 20 min becomes a timer, 180 °C becomes the oven.",
+            "Add photos and short videos with captions.",
+            "Save keeps your changes and Cancel throws them away."
+        ]),
+        GuideSection(id: "settings-sync", title: "Settings and sync", symbol: "gearshape.fill", lines: [
+            "Your recipes sit in iCloud and show up on all your devices.",
+            "Paste your Anthropic key once; all your devices have it.",
+            "Removed recipes wait in Removed until you bring them back.",
+            "Settings also holds this guide, What's new and the version."
+        ]),
+        GuideSection(id: "signs", title: "Signs in this app", symbol: "info.circle.fill", lines: [
+            "Heart (rose): a recipe someone sent you; NEW: you have not opened it yet.",
+            "Star (yellow): a favourite.",
+            "Yellow time or a yellow Start chip: tap to start a timer.",
+            "Green circle with a tick: you have this ingredient ready.",
+            "Purple NOTES: notes in progress, not a finished recipe.",
+            "Coloured tile and cover: the recipe's kind — Soup red, Pasta yellow, Fish blue, Meat orange, Greens green, Baking brown, Sweet purple, Morning olive.",
+            "Full-colour button: the main thing to do on that screen."
+        ])
     ]
 
     static let whatsNew: [WhatsNewEntry] = [
+        WhatsNewEntry(
+            id: "0.4",
+            date: "14 Dec 2026",
+            items: [
+                "New: recipes sent to you. Before: only you could put recipes in. Now: in Settings, Send the recipe page gives someone a web page where they write a recipe (no app) and send it to you in Messages.",
+                "New: a recipe that arrives by link opens a sheet — \u{201C}… sent you a recipe\u{201D} — with its cover, how many ingredients, steps and timers, their tip and a Kind picker; Save keeps it, Cancel lets it go.",
+                "New: a recipe link pasted into Add › From a web link opens the same sheet.",
+                "New look, the whole app. Before: one soft terracotta colour, a grid of photo cards and small grey marks. Now: warm paper, white cards, strong kitchen colours and large coloured badges on every fact.",
+                "New front page. Before: filters All, Notes and Favourites over a card grid. Now: what someone sent you on top (NEW until opened), eight kind tiles with counts, Cook again, then All recipes A to Z; Favourites is a button beside Kinds.",
+                "New: every recipe has a kind (Soup, Pasta, Fish, Meat, Greens, Baking, Sweet, Morning). It is guessed from the title and ingredients until you pick one.",
+                "Changed: the recipe page has a full-colour head in the kind's colour (or the photo), four fact tiles (Prep, Cook, Oven, Serves), the sender's tip in a rose card, ingredient rows with round ticks and green amounts, and each step in its own card with times in yellow.",
+                "Changed: servings change with − and + beside Ingredients (was a stepper row).",
+                "Changed: cooking shows the step in big serif words; the yellow time inside the words starts its timer (was a separate button); running timers sit at the top as yellow pills; You need now shows this step's ingredients; Back and Next sit at the bottom.",
+                "Changed: How it works has new parts for the front page, recipes sent to you and cooking, and a longer Signs in this app.",
+                "Your recipes are untouched; older recipes simply get a guessed kind."
+            ]
+        ),
         WhatsNewEntry(
             id: "0.3.1",
             date: "8 Dec 2026",

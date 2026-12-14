@@ -102,4 +102,70 @@ final class CoreTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: store.videoURL(v.id).path))
         _ = saved
     }
+
+    // MARK: shared recipe links
+    func testRecipeLinkRoundTripAndUrls() throws {
+        let s = SharedRecipe(title: "Soup å", from: "Anna", servings: 2, prepMinutes: 5, ovenC: 200, kind: "dinner", ingredients: ["2 dl rice"], steps: ["Simmer for 18 min"], note: "tip", summary: "sum")
+        let p = try RecipeLink.encode(s)
+        XCTAssertFalse(p.contains("=") || p.contains("+") || p.contains("/"))
+        XCTAssertEqual(try RecipeLink.decode(p), s)
+        XCTAssertEqual(try RecipeLink.decode("https://example.com/app/#r=" + p), s)
+        XCTAssertEqual(try RecipeLink.decode("amsmiseenplace://import#r=" + p), s)
+        XCTAssertEqual(RecipeLink.payload(in: URL(string: "amsmiseenplace://import#r=" + p)!), p)
+        XCTAssertNil(RecipeLink.payload(in: URL(string: "https://example.com/")!))
+    }
+    func testRecipeLinkBadInput() throws {
+        for bad in ["", "garbage!!", "AAAA", "https://example.com/#r=%%%", "#r="] { XCTAssertThrowsError(try RecipeLink.decode(bad)) }
+        let newer = try RecipeLink.encode(SharedRecipe(version: 2, title: "x"))
+        XCTAssertThrowsError(try RecipeLink.decode(newer)) { XCTAssertEqual($0 as? RecipeLinkError, .newerVersion)
+            XCTAssertEqual(($0 as? RecipeLinkError)?.errorDescription, "This recipe was made by a newer version. Update Mise en Place.") }
+        let huge = try RecipeLink.encode(SharedRecipe(title: "x", note: String(repeating: "a", count: 300_000)))
+        XCTAssertThrowsError(try RecipeLink.decode(huge)) { XCTAssertEqual($0 as? RecipeLinkError, .tooLarge) }
+    }
+    func testSharedRecipeToRecipe() {
+        let r = SharedRecipe(title: "T", from: "Anna", servings: 2, ingredients: ["2 dl rice"], steps: ["Simmer for 18 min"], note: "tip").recipe()
+        let i = r.ingredients[0].items[0]
+        XCTAssertEqual(i.amount, 2); XCTAssertEqual(i.unit, "dl"); XCTAssertEqual(i.name, "rice")
+        XCTAssertEqual(r.steps[0].timerSeconds, 18 * 60)
+        XCTAssertEqual(r.source.name, "Anna"); XCTAssertEqual(r.notes, "tip"); XCTAssertEqual(r.servings, 2)
+        XCTAssertEqual(SharedRecipe(r, from: "Bo").ingredients, ["2 dl rice"])
+    }
+    func testRecipeLinkFromJavaScript() throws {
+        let s = try RecipeLink.decode("FcixCoMwEIDhVzn--RYzyW3du3UsDiVGerS5QBQX8d3Fb_wOdmxQNoxnqS0kfz3_SqAsGI-ID8qKJcWxN0nmv3TPhUlZt7teXmvpsrQuwyjVg-m8AA")
+        XCTAssertEqual(s, SharedRecipe(title: "Lemon chicken", from: "Anna", servings: 2, ingredients: ["2 dl rice"], steps: ["Simmer for 18 min"]))
+    }
+}
+
+final class KindTests: XCTestCase {
+    func testKindGuessAndChosenKindWins() {
+        XCTAssertEqual(RecipeKind.of(Recipe(title: "Tomato soup, the quick one")), "soup")
+        XCTAssertEqual(RecipeKind.of(Recipe(title: "Lemon chicken with rice")), "meat")
+        var r = Recipe(title: "Lemon chicken with rice"); r.kind = "greens"
+        XCTAssertEqual(RecipeKind.of(r), "greens")
+        XCTAssertEqual(RecipeKind.of(Recipe(title: "Something")), "")
+    }
+    func testSharedRecipeArrivesUnreadWithKindAndOldFilesStillOpen() throws {
+        let r = SharedRecipe(title: "Fish pie", from: "Sam", kind: "fish", steps: ["Bake at 200 °C for 30 min"]).recipe()
+        XCTAssertTrue(r.unread); XCTAssertEqual(r.kind, "fish"); XCTAssertEqual(r.source.kind, .shared); XCTAssertEqual(r.ovenC, 200)
+        let old = try RecipeJSON.decoder.decode(Recipe.self, from: Data(#"{"title":"Old one"}"#.utf8))
+        XCTAssertFalse(old.unread); XCTAssertEqual(old.kind, "")
+    }
+}
+
+final class AutosaveCopyTests: XCTestCase {
+    /// The notes editor saves every few seconds; each save uses the time stamp of its own last save (0.4 fix),
+    /// so no "(other device)" copies appear. The old way (always the first stamp) made one per save.
+    func testAutosaveWithItsOwnLastStampMakesNoCopies() throws {
+        let store = RecipeStore(root: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+        var notes = Recipe(title: "Live notes", status: .draft)
+        var base = notes.updatedAt
+        for i in 0..<4 {
+            notes.notes = "line \(i)"
+            var x = notes; x.updatedAt = base
+            base = try store.save(x).updatedAt
+            Thread.sleep(forTimeInterval: 0.6)
+        }
+        XCTAssertEqual(store.loadAll().map(\.title), ["Live notes"])
+        XCTAssertEqual(store.loadAll().first?.notes, "line 3")
+    }
 }

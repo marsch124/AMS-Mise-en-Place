@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A recipe for you</title>
+<meta name="theme-color" content="#FBF4E9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1A1310" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<meta property="og:title" content="A recipe for you">
+<meta property="og:description" content="Open it to cook, or write one yourself.">
+<meta property="og:type" content="website">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23D8432A'/%3E%3Cg transform='translate(4 4)' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3v5a2 2 0 0 0 4 0V3M8 3v5M8 10v11M17 21V3c-2 1.5-3 4-3 7 0 1.5 1 2 3 2'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+:root{
+  --paper:#FBF4E9; --card:#FFFFFF; --ink:#2C1D16; --soft:#8B7466; --line:#EADDCB;
+  --tomato:#D8432A; --saffron:#E8A013; --basil:#3C8D40; --rose:#D42E66; --blue:#3558D6; --paprika:#EE6B1C; --kindc:#8B7466;
+  --time:#B57A06; --tint-rose:rgba(212,46,102,.08); --soft-bg:rgba(139,116,102,.10);
+  --serif:"New York", ui-serif, Georgia, serif;
+  --sans:-apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --paper:#1A1310; --card:#2A201B; --ink:#F6EADD; --soft:#B29C8C; --line:#3A2D26;
+    --time:#F0B53A; --tint-rose:rgba(212,46,102,.17); --soft-bg:rgba(178,156,140,.14); --kindc:#9C8474; }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.35 var(--sans);-webkit-font-smoothing:antialiased}
+.wrap{max-width:560px;margin:0 auto;padding:10px 10px 0;padding-top:max(10px, env(safe-area-inset-top))}
+.stack{display:flex;flex-direction:column;gap:8px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+@media (min-width:500px){ .row.three{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr)} }
+@media (max-width:499px){ .row.three .oven{grid-column:1 / -1} }
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 11px}
+.field{display:flex;gap:10px;align-items:flex-start;transition:border-color .15s}
+.field:focus-within{border-color:var(--c)}
+.field.bad{border-color:var(--tomato)}
+.badge{flex:none;width:30px;height:30px;border-radius:8px;background:var(--c);display:flex;align-items:center;justify-content:center;margin-top:1px}
+.badge svg{width:18px;height:18px}
+.ico{fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.body{flex:1;min-width:0}
+.lab{display:block;font-size:10.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--c);line-height:1.3}
+.lab small{font-size:inherit;font-weight:700;opacity:.75}
+input,textarea{font:16px/1.4 var(--sans);color:var(--ink);background:transparent;border:0;outline:0;width:100%;padding:1px 0;margin:0;resize:none;border-radius:0;-webkit-appearance:none;appearance:none}
+textarea{display:block;min-height:24px;overflow:hidden}
+input::placeholder,textarea::placeholder{color:var(--soft);opacity:.75}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+input[type=number]{-moz-appearance:textfield}
+.unit{display:flex;align-items:baseline;gap:4px}
+.unit input{width:2.8em;font-weight:600}
+.unit span{color:var(--soft);font-size:15px}
+.stepper{display:flex;align-items:center;gap:8px;margin-top:1px}
+.stepper button{width:28px;height:28px;border-radius:50%;border:0;background:rgba(53,88,214,.13);color:var(--blue);font:600 19px/1 var(--sans);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.stepper button:active{transform:scale(.92)}
+.stepper output{font-weight:600;font-size:16px;flex:1;text-align:center;white-space:nowrap}
+.help{font-size:12.5px;color:var(--soft);margin-top:4px;display:flex;gap:5px;align-items:center}
+.help svg{width:13px;height:13px;flex:none;stroke:var(--saffron);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.err{color:var(--tomato);font-size:13px;font-weight:600;margin-top:3px}
+.err:empty{display:none}
+.chips{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:5px}
+.chip{border:0;border-radius:8px;padding:6px 2px;font:600 12.5px/1.2 var(--sans);cursor:pointer;background:var(--tint);color:var(--k);display:flex;align-items:center;justify-content:center;gap:4px;min-height:30px}
+.chip[aria-pressed=true]{background:var(--k);color:#fff;box-shadow:0 1px 4px rgba(0,0,0,.18)}
+.chip svg{width:12px;height:12px;stroke:#fff;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;display:none}
+.chip[aria-pressed=true] svg{display:block}
+@media (prefers-color-scheme: dark){ .chip{color:#fff;background:var(--tintd)} }
+
+.hero{position:relative;overflow:hidden;border-radius:14px;padding:13px 15px 14px;color:#fff;background:linear-gradient(135deg,#D42E66,#E8552F)}
+.hero h1{font:700 26px/1.12 var(--serif);margin:0;position:relative;letter-spacing:-.01em}
+.hero p{margin:5px 0 0;font-size:13.5px;opacity:.93;position:relative}
+.hero .big{position:absolute;right:-14px;top:-10px;width:118px;height:118px;fill:#fff;opacity:.17}
+.pill{display:inline-flex;align-items:center;gap:4px;background:#fff;color:var(--hc,#EE6B1C);border-radius:999px;padding:3px 9px 3px 7px;font:800 10.5px/1.2 var(--sans);letter-spacing:.07em;text-transform:uppercase;margin-bottom:8px;position:relative}
+.pill svg{width:11px;height:11px;fill:currentColor}
+
+.bar{position:sticky;bottom:0;z-index:5;padding:14px 0 max(10px, env(safe-area-inset-bottom));background:linear-gradient(to bottom, rgba(0,0,0,0), var(--paper) 14px)}
+.main{display:flex;width:100%;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;padding:13px 14px;background:var(--rose);color:#fff;font:700 17px/1.2 var(--sans);text-decoration:none;cursor:pointer;box-shadow:0 2px 8px rgba(212,46,102,.28)}
+.main.tomato{background:var(--tomato);box-shadow:0 2px 8px rgba(216,67,42,.28)}
+.main svg{width:20px;height:20px}
+.main:active{filter:brightness(.94)}
+.main[disabled]{opacity:.6}
+.copycard{margin-top:8px;display:flex;align-items:center;gap:10px;justify-content:space-between}
+.copycard p{margin:0;font-size:13.5px;color:var(--ink)}
+.copycard p.note{color:var(--tomato);font-weight:600}
+.copybtn{flex:none;border:0;border-radius:9px;padding:8px 11px;background:rgba(212,46,102,.12);color:var(--rose);font:700 14px/1.2 var(--sans);cursor:pointer;display:flex;align-items:center;gap:5px}
+.copybtn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.copybtn.done{background:var(--basil);color:#fff}
+.linkbox{width:100%;margin-top:6px;font-size:13px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
+.textbtn{background:none;border:0;color:var(--soft);font:600 13.5px var(--sans);padding:6px;cursor:pointer;text-decoration:underline;text-underline-offset:3px;align-self:center}
+.notice{border-color:var(--tomato)}
+.notice h2{font:700 19px/1.2 var(--serif);margin:0 0 3px}
+.notice p{margin:0;color:var(--soft)}
+
+/* read mode */
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px}
+.fact{text-align:center;padding:9px 6px 8px}
+.fact .badge{margin:0 auto 4px}
+.fact b{display:block;font-size:17px;font-weight:700}
+.fact .lab{margin-top:1px}
+.under{text-align:center;color:var(--soft);font-size:13px;margin:-2px 0 2px}
+.tip{background:var(--tint-rose);border-color:rgba(212,46,102,.22)}
+.tip q{display:block;font:italic 16px/1.4 var(--serif);quotes:none}
+.tip .lab{--c:var(--rose);margin-top:5px}
+.sec{display:flex;align-items:center;gap:8px;margin:4px 2px 0}
+.sec .badge{width:26px;height:26px;border-radius:7px}
+.sec .badge svg{width:16px;height:16px}
+.sec h2{font:700 20px/1.2 var(--serif);margin:0;color:var(--c)}
+.list{padding:2px 12px}
+.list li{list-style:none;padding:8px 0;border-top:1px solid var(--line);font-size:16px}
+.list li:first-child{border-top:0}
+.list ul,.list ol{margin:0;padding:0}
+.ing li{display:flex;gap:10px;align-items:baseline}
+.ing li::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--basil);transform:translateY(-2px)}
+.steps li{display:flex;gap:10px;align-items:flex-start}
+.num{flex:none;width:24px;height:24px;border-radius:50%;background:var(--tomato);color:#fff;font:700 13px/24px var(--sans);text-align:center;margin-top:-1px}
+.t{color:var(--time);font-weight:700}
+.foot{text-align:center;padding:6px 0 max(18px, env(safe-area-inset-bottom))}
+.foot a{color:var(--rose);font-weight:600;font-size:14px;text-decoration:none}
+.foot p{margin:6px 0 0;font-size:11.5px;color:var(--soft)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+
+<script>
+/* CODEC-START — pure functions; also evaluated by the test script in node */
+function bytesToB64url(bytes) {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function b64urlToBytes(str) {
+  if (typeof str !== 'string' || !/^[A-Za-z0-9_-]+$/.test(str)) throw new Error('bad payload');
+  let b = str.replace(/-/g, '+').replace(/_/g, '/');
+  while (b.length % 4) b += '=';
+  const bin = atob(b);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+async function encodeRecipe(obj) {
+  const data = new TextEncoder().encode(JSON.stringify(obj));
+  const stream = new Blob([data]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+  const buf = await new Response(stream).arrayBuffer();
+  return bytesToB64url(new Uint8Array(buf));
+}
+async function decodeRecipe(payload) {
+  const bytes = b64urlToBytes(payload);
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  const buf = await new Response(stream).arrayBuffer();
+  const obj = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(buf));
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj) || typeof obj.t !== 'string' || !obj.t.trim()) {
+    throw new Error('not a recipe');
+  }
+  return obj;
+}
+/* CODEC-END */
+
+(function () {
+  'use strict';
+  const KINDS = [
+    ['soup', 'Soup', '#D8432A'], ['pasta', 'Pasta', '#E8A013'], ['fish', 'Fish', '#2D6FB8'], ['meat', 'Meat', '#EE6B1C'],
+    ['greens', 'Greens', '#3C8D40'], ['baking', 'Baking', '#7A4A2C'], ['sweet', 'Sweet', '#7B3F98'], ['morning', 'Morning', '#7F9A12']
+  ];
+  const ICON = {
+    dish: '<path d="M6 3v5a2 2 0 0 0 4 0V3M8 3v5M8 10v11M17 21V3c-2 1.5-3 4-3 7 0 1.5 1 2 3 2"/>',
+    people: '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 5a3 3 0 0 1 0 6M18 14.5c1.8.8 3 2.8 3 5.5"/>',
+    person: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.9 3.1-7 7-7s7 3.1 7 7"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    flame: '<path d="M12 3c.5 3 5 5.2 5 10.2a5 5 0 0 1-10 0c0-2.4 1.3-3.8 2-5 .8.9 1.4 2 1.4 3.2C11 8.6 12 6 12 3z"/>',
+    leaf: '<path d="M4 20c0-10 6-16 16-16 0 10-6 16-16 16zM4 20l9-9"/>',
+    steps: '<path d="M11 6h9M11 12h9M11 18h9M4.5 4.6 6 4v5M4 11.2a1 1 0 0 1 2 .3c0 .8-2 1.6-2 2.5h2.2M4 16.2h2.2l-1.2 1.3a1.1 1.1 0 1 1-1 1.8"/>',
+    quote: '<path d="M10 7c-2.6 1-4.5 3.3-4.5 6.5V17H10v-4H6.7M19 7c-2.6 1-4.5 3.3-4.5 6.5V17H19v-4h-3.3"/>',
+    bubble: '<path d="M5 4.5h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8.5L6 21v-3.5H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z"/>',
+    kind: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
+    copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    open: '<path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/>',
+    hint: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'
+  };
+  const HEART = '<path d="M12 21s-8.5-5.2-8.5-11.6A4.9 4.9 0 0 1 12 6.6a4.9 4.9 0 0 1 8.5 2.8C20.5 15.8 12 21 12 21z"/>';
+  const svg = (name, cls) => '<svg viewBox="0 0 24 24" class="' + (cls || 'ico') + '" aria-hidden="true">' + ICON[name] + '</svg>';
+  const app = document.getElementById('app');
+  const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+    del(k) { try { localStorage.removeItem(k); } catch (e) {} }
+  };
+  const posInt = (v) => { const n = parseInt(String(v).trim(), 10); return Number.isFinite(n) && n > 0 ? n : undefined; };
+  const lines = (s) => String(s || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+  const pageLink = () => location.origin + location.pathname;
+  const tooOld = (h) => {
+    app.appendChild(el('<div class="card notice"><h2>' + h + '</h2><p>This browser is too old for this page. Please use Safari or Chrome.</p></div>'));
+  };
+
+  const m = /(?:^#|&)r=([^&]*)/.exec(location.hash);
+  if (m) readMode(m[1]); else writeMode();
+
+  /* ---------------- READ ---------------- */
+  async function readMode(payload) {
+    if (typeof DecompressionStream === 'undefined') { tooOld('A recipe for you'); footer(); return; }
+    let r;
+    try { r = await decodeRecipe(payload); } catch (e) { r = null; }
+    if (!r) {
+      app.appendChild(el('<div class="card notice"><h2>Hm, that did not work</h2><p></p></div>'));
+      app.lastChild.querySelector('p').textContent = 'This recipe link is damaged or cut short. Ask for it again.';
+      footer(); return;
+    }
+    const str = (v) => typeof v === 'string' ? v.trim() : '';
+    const arr = (v) => Array.isArray(v) ? v.map(str).filter(Boolean) : [];
+    const from = str(r.f), dish = str(r.t), tip = str(r.n);
+    const kind = KINDS.find(k => k[0] === r.k);
+    const colour = kind ? kind[2] : '#EE6B1C';
+    document.title = dish;
+
+    const stack = el('<div class="stack"></div>');
+    const hero = el('<header class="hero"><svg class="big" viewBox="0 0 24 24" aria-hidden="true">' + HEART + '</svg>' +
+      (from ? '<span class="pill"><svg viewBox="0 0 24 24" aria-hidden="true">' + HEART + '</svg><span></span></span><br>' : '') +
+      '<h1></h1>' + (kind ? '<p></p>' : '') + '</header>');
+    hero.style.background = 'linear-gradient(135deg,' + colour + ',' + shade(colour, .78) + ')';
+    hero.style.setProperty('--hc', shade(colour, .85));
+    if (from) hero.querySelector('.pill span').textContent = 'From ' + from;
+    hero.querySelector('h1').textContent = dish;
+    if (kind) hero.querySelector('p').textContent = kind[1];
+    stack.appendChild(hero);
+
+    const open = el('<a class="main tomato">' + svg('open') + '<span>Open in Mise en Place</span></a>');
+    open.href = 'amsmiseenplace://import#r=' + payload;
+    stack.appendChild(open);
+    stack.appendChild(el('<p class="under">No app? You can cook from this page.</p>'));
+
+    const facts = [];
+    const c = posInt(r.c), o = posInt(r.o), s = posInt(r.s);
+    if (c) facts.push(['--saffron', 'clock', c + ' min', 'Takes']);
+    if (o) facts.push(['--paprika', 'flame', o + ' °C', 'Oven']);
+    if (s) facts.push(['--blue', 'people', String(s), 'Serves']);
+    if (facts.length) {
+      const f = el('<div class="facts"></div>');
+      facts.forEach(([v, ic, val, lab]) => {
+        const t = el('<div class="card fact" style="--c:var(' + v + ')"><div class="badge">' + svg(ic) + '</div><b></b><span class="lab"></span></div>');
+        t.querySelector('b').textContent = val; t.querySelector('.lab').textContent = lab;
+        f.appendChild(t);
+      });
+      stack.appendChild(f);
+    }
+    if (tip) {
+      const t = el('<div class="card tip field" style="--c:var(--rose)"><div class="badge">' + svg('quote') + '</div><div class="body"><q></q><span class="lab"></span></div></div>');
+      t.querySelector('q').textContent = tip;
+      t.querySelector('.lab').textContent = from ? from + '’s tip' : 'The tip';
+      stack.appendChild(t);
+    }
+    const ing = arr(r.i), st = arr(r.st);
+    if (ing.length) {
+      stack.appendChild(el('<div class="sec" style="--c:var(--basil)"><div class="badge">' + svg('leaf') + '</div><h2>Ingredients</h2></div>'));
+      const box = el('<div class="card list ing"><ul></ul></div>');
+      ing.forEach(x => { const li = document.createElement('li'); li.appendChild(document.createTextNode(x)); box.firstChild.appendChild(li); });
+      stack.appendChild(box);
+    }
+    if (st.length) {
+      stack.appendChild(el('<div class="sec" style="--c:var(--tomato)"><div class="badge">' + svg('steps') + '</div><h2>Steps</h2></div>'));
+      const box = el('<div class="card list steps"><ol></ol></div>');
+      st.forEach((x, i) => {
+        const li = el('<li><span class="num">' + (i + 1) + '</span><span></span></li>');
+        withTimes(li.lastChild, x);
+        box.firstChild.appendChild(li);
+      });
+      stack.appendChild(box);
+    }
+    app.appendChild(stack);
+    footer();
+  }
+  function withTimes(node, text) {
+    const re = /\b\d+(?:[–-]\d+)?\s?(?:min(?:utes?|uter)?|h(?:ours?)?|tim(?:mar)?)\b/gi;
+    let last = 0, mm;
+    while ((mm = re.exec(text))) {
+      node.appendChild(document.createTextNode(text.slice(last, mm.index)));
+      const b = document.createElement('span'); b.className = 't'; b.textContent = mm[0]; node.appendChild(b);
+      last = mm.index + mm[0].length;
+    }
+    node.appendChild(document.createTextNode(text.slice(last)));
+  }
+  function shade(hex, f) {
+    const n = parseInt(hex.slice(1), 16);
+    const ch = (x) => Math.round(x * f).toString(16).padStart(2, '0');
+    return '#' + ch(n >> 16) + ch((n >> 8) & 255) + ch(n & 255);
+  }
+  function footer() {
+    const f = el('<div class="foot"><a>Write a recipe yourself</a><p>Made with Mise en Place</p></div>');
+    f.firstChild.href = location.pathname;
+    app.appendChild(f);
+  }
+
+  /* ---------------- WRITE ---------------- */
+  function writeMode() {
+    const q = new URLSearchParams(location.search);
+    const to = (q.get('to') || '').trim().slice(0, 40);
+    const fromParam = (q.get('from') || '').trim().slice(0, 40);
+    const DRAFT = 'mep.draft.v1', NAME = 'mep.name';
+
+    const stack = el('<div class="stack"></div>');
+    const hero = el('<header class="hero"><svg class="big" viewBox="0 0 24 24" aria-hidden="true">' + HEART + '</svg><h1></h1><p>Write it down, then send it in Messages.</p></header>');
+    hero.querySelector('h1').textContent = to ? 'A recipe for ' + to : 'A recipe for you';
+    stack.appendChild(hero);
+    if (to) document.title = 'A recipe for ' + to;
+
+    const canEncode = typeof CompressionStream !== 'undefined';
+    if (!canEncode) tooOldInto(stack);
+
+    const field = (id, colour, icon, label, inner, extra) => el(
+      '<label class="card field" style="--c:' + colour + '" id="f-' + id + '"><div class="badge">' + svg(icon) + '</div>' +
+      '<div class="body"><span class="lab">' + label + '</span>' + inner + (extra || '') + '<div class="err" role="alert"></div></div></label>');
+
+    let nameF = null;
+    if (!fromParam) {
+      nameF = field('name', 'var(--rose)', 'person', 'Your name', '<input id="name" autocomplete="given-name" placeholder="So they know who it is from" maxlength="40">');
+      stack.appendChild(nameF);
+    }
+    stack.appendChild(field('dish', 'var(--tomato)', 'dish', 'Dish', '<input id="dish" placeholder="Lemon chicken with rice" maxlength="120" autocapitalize="sentences">'));
+
+    const row = el('<div class="row three"></div>');
+    const forF = el('<div class="card field" style="--c:var(--blue)"><div class="badge">' + svg('people') + '</div><div class="body"><span class="lab">For</span>' +
+      '<div class="stepper"><button type="button" id="minus" aria-label="One person fewer">−</button><output id="serves" aria-live="polite"></output><button type="button" id="plus" aria-label="One person more">+</button></div></div></div>');
+    row.appendChild(forF);
+    row.appendChild(field('takes', 'var(--saffron)', 'clock', 'Takes', '<div class="unit"><input id="takes" type="number" inputmode="numeric" min="1" max="2000" placeholder="45"><span>min</span></div>'));
+    const ovenF = field('oven', 'var(--paprika)', 'flame', 'Oven <small>· optional</small>', '<div class="unit"><input id="oven" type="number" inputmode="numeric" min="1" max="350" placeholder="200"><span>°C</span></div>');
+    ovenF.classList.add('oven');
+    row.appendChild(ovenF);
+    stack.appendChild(row);
+
+    const kindF = el('<div class="card field" style="--c:var(--kindc)"><div class="badge">' + svg('kind') + '</div><div class="body"><span class="lab">Kind <small>· optional</small></span><div class="chips" role="group" aria-label="Kind"></div></div></div>');
+    KINDS.forEach(([v, name, col]) => {
+      const b = el('<button type="button" class="chip" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true">' + ICON.check + '</svg><span></span></button>');
+      b.dataset.k = v; b.lastChild.textContent = name;
+      b.style.setProperty('--k', col); b.style.setProperty('--tint', col + '1F'); b.style.setProperty('--tintd', col + 'B3');
+      kindF.querySelector('.chips').appendChild(b);
+    });
+    stack.appendChild(kindF);
+
+    stack.appendChild(field('ing', 'var(--basil)', 'leaf', 'Ingredients — one on each line', '<textarea id="ing" rows="1" placeholder="400 g chicken thighs"></textarea>'));
+    stack.appendChild(field('steps', 'var(--tomato)', 'steps', 'Steps — one on each line', '<textarea id="steps" rows="1" placeholder="Brown the chicken, 5 min each side."></textarea>',
+      '<div class="help"><svg viewBox="0 0 24 24">' + ICON.clock + '</svg>Write times like 18 min — they become timers.</div>'));
+    stack.appendChild(field('tip', 'var(--rose)', 'quote', 'Your tip <small>· optional</small>', '<textarea id="tip" rows="1" placeholder="Don’t lift the lid while the rice cooks."></textarea>'));
+
+    const clear = el('<button type="button" class="textbtn">Start a new recipe</button>');
+    stack.appendChild(clear);
+    app.appendChild(stack);
+
+    const bar = el('<div class="bar"><button type="button" class="main" id="send">' + svg('bubble') + '<span></span></button>' +
+      '<div class="card copycard" id="copycard" hidden><div><p class="note" id="copynote" hidden></p><p>Sent? If Messages did not open:</p></div>' +
+      '<button type="button" class="copybtn" id="copy">' + svg('copy', '') + '<span>Copy the link</span></button></div>' +
+      '<input class="linkbox" id="linkbox" readonly hidden aria-label="The recipe link"></div>');
+    bar.querySelector('#send span').textContent = to ? 'Send to ' + to : 'Send';
+    app.appendChild(bar);
+    if (!canEncode) bar.querySelector('#send').disabled = true;
+
+    const $ = (id) => document.getElementById(id);
+    const inputs = ['dish', 'takes', 'oven', 'ing', 'steps', 'tip'].map($);
+    let serves = 2, kind = '';
+
+    // restore
+    try {
+      const d = JSON.parse(store.get(DRAFT) || 'null');
+      if (d && typeof d === 'object') {
+        inputs.forEach(i => { if (typeof d[i.id] === 'string') i.value = d[i.id]; });
+        if (posInt(d.serves)) serves = Math.min(99, posInt(d.serves));
+        if (KINDS.some(k => k[0] === d.kind)) kind = d.kind;
+      }
+    } catch (e) {}
+    if (nameF) $('name').value = store.get(NAME) || '';
+
+    const grow = (t) => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; };
+    const paint = () => {
+      $('serves').textContent = serves + (serves === 1 ? ' person' : ' people');
+      kindF.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === kind)));
+    };
+    const fromName = () => fromParam || (nameF ? $('name').value.trim().slice(0, 40) : '');
+    const recipe = () => {
+      const o = { v: 1 };
+      const t = $('dish').value.trim(); if (t) o.t = t;
+      const f = fromName(); if (f) o.f = f;
+      o.s = serves;
+      const c = posInt($('takes').value); if (c) o.c = c;
+      const ov = posInt($('oven').value); if (ov) o.o = ov;
+      if (kind) o.k = kind;
+      const i = lines($('ing').value); if (i.length) o.i = i;
+      const st = lines($('steps').value); if (st.length) o.st = st;
+      const n = $('tip').value.trim(); if (n) o.n = n;
+      return o;
+    };
+    // keep a ready link, so the share sheet opens straight from the tap
+    let ready = { json: '', link: '' }, job = 0;
+    const prepare = async () => {
+      if (!canEncode) return;
+      const o = recipe(), json = JSON.stringify(o), mine = ++job;
+      try { const p = await encodeRecipe(o); if (mine === job) ready = { json, link: pageLink() + '#r=' + p }; } catch (e) {}
+    };
+    let timer = 0;
+    const changed = () => {
+      const d = { serves, kind };
+      inputs.forEach(i => d[i.id] = i.value);
+      store.set(DRAFT, JSON.stringify(d));
+      if (nameF) store.set(NAME, $('name').value.trim());
+      clearTimeout(timer); timer = setTimeout(prepare, 150);
+    };
+    inputs.concat(nameF ? [$('name')] : []).forEach(i => i.addEventListener('input', () => {
+      if (i.tagName === 'TEXTAREA') grow(i);
+      const f = i.closest('.field'); if (f.classList.contains('bad')) { f.classList.remove('bad'); f.querySelector('.err').textContent = ''; }
+      if (i.id === 'ing' || i.id === 'steps') ['ing', 'steps'].forEach(id => { const g = $('f-' + id); g.classList.remove('bad'); g.querySelector('.err').textContent = ''; });
+      changed();
+    }));
+    $('minus').addEventListener('click', () => { if (serves > 1) { serves--; paint(); changed(); } });
+    $('plus').addEventListener('click', () => { if (serves < 99) { serves++; paint(); changed(); } });
+    kindF.querySelector('.chips').addEventListener('click', (e) => {
+      const b = e.target.closest('.chip'); if (!b) return;
+      kind = kind === b.dataset.k ? '' : b.dataset.k; paint(); changed();
+    });
+    clear.addEventListener('click', () => {
+      if (!confirm('Start a new recipe? What you wrote here will be cleared.')) return;
+      inputs.forEach(i => { i.value = ''; if (i.tagName === 'TEXTAREA') grow(i); });
+      serves = 2; kind = ''; store.del(DRAFT); paint(); prepare();
+      $('copycard').hidden = true; $('linkbox').hidden = true;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    const bad = (id, msg) => { const f = $('f-' + id); f.classList.add('bad'); f.querySelector('.err').textContent = msg; return f; };
+    let lastLink = '';
+    const showCopy = (note) => {
+      $('copycard').hidden = false;
+      const n = $('copynote'); n.hidden = !note; n.textContent = note || '';
+    };
+    $('send').addEventListener('click', async () => {
+      const o = recipe();
+      let first = null;
+      if (!o.t) first = bad('dish', 'Give the dish a name.');
+      if (!o.i && !o.st) { const f = bad('ing', 'Write at least one ingredient or one step.'); first = first || f; }
+      if (first) { first.scrollIntoView({ behavior: 'smooth', block: 'center' }); const i = first.querySelector('input,textarea'); if (i) i.focus({ preventScroll: true }); return; }
+      const json = JSON.stringify(o);
+      let link = ready.json === json ? ready.link : '';
+      if (!link) {
+        try { link = pageLink() + '#r=' + await encodeRecipe(o); ready = { json, link }; }
+        catch (e) { showCopy('Something went wrong making the link. Please try again.'); return; }
+      }
+      lastLink = link;
+      const from = fromName();
+      const text = from ? o.t + ' — a recipe from ' + from : o.t + ' — a recipe';
+      showCopy('');
+      if (navigator.share) {
+        try { await navigator.share({ title: o.t, text: text, url: link }); }
+        catch (e) {
+          if (e && e.name === 'AbortError') return;
+          showCopy('Messages could not be opened from here. Copy the link and paste it into a message.');
+        }
+      } else {
+        location.href = 'sms:&body=' + encodeURIComponent(text + '\n' + link);
+      }
+    });
+    $('copy').addEventListener('click', async () => {
+      const link = lastLink || ready.link;
+      const btn = $('copy');
+      const done = () => {
+        btn.classList.add('done'); btn.lastChild.textContent = 'Copied';
+        setTimeout(() => { btn.classList.remove('done'); btn.lastChild.textContent = 'Copy the link'; }, 2500);
+      };
+      try { await navigator.clipboard.writeText(link); done(); return; } catch (e) {}
+      const box = $('linkbox'); box.hidden = false; box.value = link; box.focus(); box.select();
+      let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+      if (ok) done(); else showCopy('Copying is blocked here. Press and hold the link below, then choose Copy.');
+    });
+
+    paint();
+    document.querySelectorAll('textarea').forEach(grow);
+    prepare();
+  }
+  function tooOldInto(stack) {
+    stack.appendChild(el('<div class="card notice"><h2>Sorry</h2><p>This browser is too old for this page. Please use Safari or Chrome.</p></div>'));
+  }
+})();
+</script>
+</body>
+</html>

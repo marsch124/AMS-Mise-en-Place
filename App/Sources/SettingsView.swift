@@ -5,10 +5,33 @@ struct SettingsView: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.dismiss) private var dismiss
     @State private var key = ""
+    @AppStorage("myName") private var me = ""
+    @AppStorage("senderName") private var sender = ""
 
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    HStack(spacing: 8) {
+                        Badge(symbol: "person.fill", color: Theme.blue, size: 28)
+                        TextField("Your name", text: $me).accessibilityIdentifier("my-name")
+                    }
+                    HStack(spacing: 8) {
+                        Badge(symbol: "heart.fill", color: Theme.rose, size: 28)
+                        TextField("Who sends you recipes", text: $sender).accessibilityIdentifier("sender-name")
+                    }
+                    ShareLink(item: AppModel.senderPage(me: me, sender: sender),
+                              message: Text("Write a recipe for me here, then press Send and pick me in Messages. No app needed.")) {
+                        Label(sender.isEmpty ? "Send the recipe page" : "Send the recipe page to \(sender)", systemImage: "paperplane.fill")
+                    }
+                    .buttonStyle(MainButtonStyle(color: Theme.rose)).accessibilityIdentifier("send-page")
+                    Link(destination: AppModel.senderPage(me: me, sender: sender)) { Label("Open the page to try it", systemImage: "safari") }
+                        .foregroundStyle(Theme.rose)
+                } header: {
+                    Label("Recipes sent to you", systemImage: "heart.fill").foregroundStyle(Theme.rose)
+                } footer: {
+                    Text("They write a recipe on a web page — no app — and send it to you in Messages. Tap it, then Open in Mise en Place, then Save.")
+                }
                 Section("Claude") {
                     SecureField("Anthropic key", text: $key).autocorrectionDisabled().accessibilityIdentifier("key")
                     Button { model.setKey(key) } label: { Label("Save key", systemImage: "key") }.buttonStyle(MainButtonStyle())
